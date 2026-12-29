@@ -41,7 +41,7 @@ public sealed class MemberState
 /// <summary>A companion for a new game: a character of the rule system (a copy), and how it fights.</summary>
 public sealed record NewCompanion(IPlayerCharacter Character, string? Tactics = null);
 
-/// <summary>The generic quests of a free game: the adventures themselves are in <see cref="GameSetting.Adventures"/>.</summary>
+/// <summary>The quests of a free game, written or generic: the adventures themselves are in <see cref="GameSetting.Adventures"/>.</summary>
 public sealed class QuestState
 {
     /// <summary>Ids of the quests the character may take in <see cref="Settlement"/>, filled before the GM speaks of them.</summary>

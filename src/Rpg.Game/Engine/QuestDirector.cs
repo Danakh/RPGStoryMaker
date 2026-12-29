@@ -11,14 +11,18 @@ using Rpg.Localization;
 namespace Rpg.Game.Engine;
 
 /// <summary>
-/// The quests of a free game in a world: filled from the rule system's frames (<see cref="QuestFiller"/>) for the settlement the
-/// character is in and the party as it stands, before the GM speaks of them. The GM offers them, the player accepts one (the
+/// The quests of a free game in a world: those written for the open worlds of the rule system that begin in the settlement the
+/// character is in (<see cref="WrittenQuests"/>), the others filled from its frames (<see cref="QuestFiller"/>) for that place and the
+/// party as it stands, before the GM speaks of them. The GM offers them, the player accepts one (the
 /// "scene" field, or the engine's choices), it is played like any adventure, then free play resumes.
 /// </summary>
 internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
 {
     /// <summary>Quests offered at once.</summary>
     private const int MostOffers = 3;
+
+    /// <summary>Written quests among them: one place at least is left to the frames, which are never all played.</summary>
+    private const int MostWritten = 2;
 
     private const string QuestOption = "quest:";
 
@@ -53,9 +57,16 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         var party = string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
         if (State.Settlement == here.Id && State.Party == party)
             return;
+        // The party changed under the board: what it already read there stays, as far as it still suits it.
+        IReadOnlyList<string> standing = State.Settlement == here.Id ? [.. State.Offers] : [];
+        List<string> taken = [.. Session.CompletedAdventures, .. Session.FailedAdventures, .. Session.Setting.Adventures.Select(a => a.Id).Except(State.Offers)];
+        var written = WrittenQuests.Suiting(Rules, setting, Session.World, here.Id, Character.Level ?? 1, taken, standing, PartyRules.ChallengeOf, FillRandom())
+            .Take(MostWritten).ToList();
         State.Settlement = here.Id;
         State.Party = party;
-        Fill(setting, here.Id, Rules.Quests!.Frames, MostOffers);
+        Fill(setting, here.Id, Rules.Quests!.Frames, MostOffers - written.Count);
+        State.Offers.InsertRange(0, written.Select(q => q.Id));
+        Session.Setting.Adventures.AddRange(written);
     }
 
     /// <summary>
@@ -65,8 +76,11 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <param name="background">What the campaign adds to the background of a frame's quests.</param>
     public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null)
     {
-        // The offers nobody took leave their place in the setting to the new ones: only what was played stays in the save.
-        var free = new Queue<string>(State.Offers);
+        // The offers nobody took leave the setting: only what was played stays in the save.
+        var adventures = Session.Setting!.Adventures;
+        adventures.RemoveAll(a => State.Offers.Contains(a.Id));
+        foreach (var gone in State.Offers)
+            State.Drawn.Remove(gone);
         State.Offers.Clear();
         var random = FillRandom();
         var played = Played();
@@ -78,21 +92,11 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
                 break;
             if (Make(frame, setting, settlement, random, played, background?.Invoke(frame)) is not { } quest)
                 continue;
-            var adventure = quest.Adventure;
             State.Filled++;
-            State.Offers.Add(adventure.Id);
-            State.Drawn[adventure.Id] = quest.Drawn;
-            var adventures = Session.Setting!.Adventures;
-            if (free.TryDequeue(out var old) && adventures.FindIndex(a => a.Id == old) is >= 0 and var index)
-            {
-                State.Drawn.Remove(old);
-                adventures[index] = adventure;
-            }
-            else
-                adventures.Add(adventure);
+            State.Offers.Add(quest.Adventure.Id);
+            State.Drawn[quest.Adventure.Id] = quest.Drawn;
+            adventures.Add(quest.Adventure);
         }
-        while (free.TryDequeue(out var gone))
-            State.Drawn.Remove(gone);
     }
 
     private SeededRandomSource FillRandom() => new(Session.Seed ^ (0x9E3779B97F4A7C15UL * (ulong)(State.Filled + 1)));
@@ -139,13 +143,13 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The frame a filled quest comes from; null for any other adventure.</summary>
     public static string? FrameOf(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) && id.LastIndexOf('-') is var end && end > Prefix.Length ? id[Prefix.Length..end] : null;
 
-    /// <summary>A quest <see cref="Fill"/> gave is taken: no longer offered, its texts fitted to the game.</summary>
+    /// <summary>A quest offered is taken: no longer on offer, its texts fitted to the game when they are a frame's; a written quest has its own.</summary>
     /// <param name="recent">The latest exchanges, read before the scene ended.</param>
     public async Task<Adventure> TakeAsync(TurnOutputs outputs, Adventure quest, IReadOnlyList<string> recent, CancellationToken cancellationToken)
     {
         State.Offers.Remove(quest.Id);
         State.Taken.Add(quest.Id);
-        return await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
+        return FrameOf(quest.Id) is null ? quest : await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
     }
 
     /// <summary>The quests whose money may be paid in advance now: the one being played until its reward is given, else those the player may take.</summary>

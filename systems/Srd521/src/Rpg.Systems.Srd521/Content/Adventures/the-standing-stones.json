@@ -29,7 +29,7 @@
   "known": ["orla-ironbreak", "adventurers-guild"],
   "npcs": [
     {
-      "id": "jory",
+      "id": "jory-greybeard",
       "name": { "fr": "Jory Grisebarbe", "en": "Jory Greybeard" },
       "description": { "fr": "Un vieux berger des collines, voûté, à la barbe grise en broussaille, qui tord son chapeau entre ses mains.", "en": "An old hill shepherd, stooped, with a bushy gray beard, wringing his hat in his hands." },
       "attitude": "friendly",
@@ -44,7 +44,7 @@
       "secret": { "fr": "Elle croit vraiment au retour de l'empereur. Sa tablette, trouvée dans les ruines du fort, porte le serment de Haute-Garde et le nom du castellan Aldric Vorne. Elle fuit si ses sectateurs l'abandonnent ; acculée, elle se rend en pleurant.", "en": "She truly believes in the emperor's return. Her tablet, found in the fort's ruins, bears Highward's oath and Castellan Aldric Vorne's name. She flees if her cultists abandon her; cornered, she surrenders in tears." }
     },
     {
-      "id": "nell",
+      "id": "nell-greybeard",
       "name": { "fr": "Nell", "en": "Nell" },
       "description": { "fr": "Une bergère de seize ans aux cheveux roux tressés de fleurs, en robe blanche, fascinée par Morvenne.", "en": "A sixteen-year-old shepherdess with red hair braided with flowers, in a white dress, fascinated by Morvenne." },
       "attitude": "indifferent",
@@ -61,7 +61,7 @@
         "fr": "À la Guilde des aventuriers, Orla Brisefer présente Jory Grisebarbe. Depuis un mois, des feux et des chants montent la nuit des Pierres-Veilleuses ; il y a trois jours, sa petite-fille Nell est partie les rejoindre, « séduite par une femme au crâne rasé ». Ce soir, c'est la pleine lune : Nell a dit qu'elle « offrirait son sang à la pierre ». Jory a vendu deux brebis pour réunir les 40 po déposées à la Guilde. Il indique le sentier des crêtes et, si on le lui demande, le raccourci par le pierrier. Pas de combat ici.",
         "en": "At the Adventurers' Guild, Orla Ironbreak introduces Jory Greybeard. For a month, fires and chants have risen at night from the Watchstones; three days ago, his granddaughter Nell left to join them, \"bewitched by a woman with a shaved head\". Tonight is the full moon: Nell said she would \"offer her blood to the stone\". Jory sold two ewes to pool the 40 GP left at the Guild. He points out the ridge path and, if asked, the shortcut through the scree. No fight here."
       },
-      "npcs": ["orla-ironbreak", "jory"],
+      "npcs": ["orla-ironbreak", "jory-greybeard"],
       "checks": [
         { "action": { "fr": "Se rappeler ce qu'on dit des Pierres-Veilleuses", "en": "Recalling what is said of the Watchstones" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
           "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
@@ -122,7 +122,7 @@
         "fr": "Neuf pierres grises plus hautes qu'un homme sous la pleine lune, un feu de bruyère au centre, une pierre-autel couchée où l'on a gravé à la craie le faucon de Sunreach. Morvenne, la tablette de bronze levée, psalmodie ; trois sectateurs en robe grise chantent autour du feu ; Nell, en robe blanche, attend près de l'autel, la main tendue, pâle. Le cercle est à 18 m du bord de la crête. Morvenne se bat si on l'interrompt sans briser le rite ; ses sectateurs la suivent tant qu'elle tient. Briser le rite (la craie effacée, le feu renversé, la tablette arrachée), démontrer aux sectateurs que rien ne viendra, ou ramener Nell à la raison fait s'effondrer la secte : les sectateurs fuient, Morvenne aussi, ou se rend. La tablette de Morvenne porte, en vieux sunreach, le serment de Haute-Garde et le nom du castellan Aldric Vorne. Une fois les sectateurs dispersés, vaincus ou enfuis, Nell veut rentrer : il suffit de la ramener à son grand-père.",
         "en": "Nine gray stones taller than a man under the full moon, a heather fire in the middle, a fallen altar stone with Sunreach's falcon drawn in chalk. Morvenne, the bronze tablet raised, chants; three cultists in gray robes sing around the fire; Nell, in a white dress, waits by the altar, hand held out, pale. The circle is 60 feet from the edge of the ridge. Morvenne fights if interrupted without the rite being broken; her cultists follow her as long as she holds firm. Breaking the rite (the chalk wiped out, the fire overturned, the tablet snatched), showing the cultists that nothing will come, or bringing Nell to her senses makes the cult collapse: the cultists flee, Morvenne too, or she surrenders. Morvenne's tablet bears, in old Sunreach script, Highward's oath and the name of Castellan Aldric Vorne. Once the cultists are scattered, defeated or fled, Nell wants to go home: she only has to be brought back to her grandfather."
       },
-      "npcs": ["morvenne", "nell"],
+      "npcs": ["morvenne", "nell-greybeard"],
       "checks": [
         { "action": { "fr": "Briser le rite en effaçant le faucon de l'autel", "en": "Breaking the rite by wiping the falcon off the altar" }, "check": { "fr": "Arcanes, DD 13", "en": "Arcana, DC 13" },
           "roll": { "type": "request_check", "test": "Arcana", "dc": 13, "mode": "normal" },
@@ -173,7 +173,7 @@
         "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location), au matin. Jory, s'il a retrouvé Nell, serre le personnage dans ses bras. Orla Brisefer paie les 40 po. Si on lui montre la tablette de Morvenne, elle la tourne longuement entre ses doigts : « Vorne. Le castellan de Haute-Garde. Ce nom-là revient trop souvent ces temps-ci. » Si Morvenne a été ramenée, Orla la fait conduire au temple, qui en jugera. Termine sur un court épilogue puis end_chapter.",
         "en": "Back at Highcairn's Adventurers' Guild (change_location), in the morning. Jory, if he has Nell back, hugs the character. Orla Ironbreak pays the 40 GP. If shown Morvenne's tablet, she turns it over and over in her fingers: \"Vorne. Highward's castellan. That name has been coming up too often lately.\" If Morvenne was brought back, Orla has her taken to the temple, which will judge her. End with a short epilogue then end_chapter."
       },
-      "npcs": ["orla-ironbreak", "jory"],
+      "npcs": ["orla-ironbreak", "jory-greybeard"],
       "plannedRewards": [
         { "label": { "fr": "Pierres-Veilleuses rendues au silence", "en": "Watchstones returned to silence" }, "grants": [{ "type": "award_xp", "amount": 25 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
       ],

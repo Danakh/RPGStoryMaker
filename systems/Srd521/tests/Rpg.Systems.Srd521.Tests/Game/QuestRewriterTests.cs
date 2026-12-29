@@ -96,7 +96,8 @@ public sealed class QuestRewriterTests
     {
         var hero = Builds.AtLevel(Pregenerated.OfClass("fighter")!, 3, Rules.Catalog);
         var session = GameSession.Create("free", "Free", Rules, Rules.CreateCharacter(hero), Language.English, 4, setting: new GameSetting { World = Setting.World });
-        session.World.CurrentLocationId = "highcairn";
+        // No written quest begins there (WrittenQuests): those keep their own texts.
+        session.World.CurrentLocationId = "slateport";
         var gm = new WalkthroughGameMaster { Fights = false };
         var engine = new GameEngine(session, Rules, new ModelSet(gm, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = rewrite });
         gm.Engine = engine;
@@ -104,6 +105,7 @@ public sealed class QuestRewriterTests
         var offers = engine.ProgressOptions;
         // The walkthrough GM takes the first quest offered as soon as the player speaks.
         var outcome = await engine.PlayAsync("I tell the innkeeper about the wolves I met on the way.");
+        Assert.StartsWith("quest-", engine.Adventure!.Id);
         return (engine, outcome, offers.First(o => o.Id == "quest:" + engine.Adventure!.Id));
     }
 
@@ -134,7 +136,7 @@ public sealed class QuestRewriterTests
         var (engine, outcome, taken) = await Accept(author);
 
         Assert.Contains("the wolves I met on the way", author.Prompt);
-        Assert.Contains("Highcairn", author.Prompt);
+        Assert.Contains("Slateport", author.Prompt);
         Assert.StartsWith("It rains. ", engine.Adventure!.Scenes[0].Notes.English);
         Assert.Equal(taken.Label, engine.Adventure.Title);
         Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Note && o.Text.English.Contains("being prepared"));

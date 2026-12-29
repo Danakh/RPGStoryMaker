@@ -44,7 +44,7 @@
       "secret": { "fr": "Jory lui donne des couronnes à dépenser aux étals et lui laisse la monnaie. Elle ne sait pas qu'elles sont fausses ; elle a peur d'être pendue. Elle a vu Jory entrer dans la ruelle des Cuves.", "en": "Jory gives her crowns to spend at the stalls and lets her keep the change. She doesn't know they are false; she is afraid of being hanged. She saw Jory go into Vat Lane." }
     },
     {
-      "id": "jory",
+      "id": "jory-gambler",
       "name": { "fr": "Jory", "en": "Jory" },
       "description": { "fr": "Un joueur de dés aux manches trop belles et aux ongles rongés, qui rit trop fort à la Bouilloire de pierre.", "en": "A dice player with sleeves too fine and bitten nails, who laughs too loudly at the Stone Kettle." },
       "attitude": "indifferent",
@@ -96,7 +96,7 @@
       "title": { "fr": "La piste des couronnes", "en": "The Trail of the Crowns" },
       "goal": { "fr": "Remonter la fausse monnaie jusqu'à ceux qui l'écoulent, puis jusqu'à l'atelier.", "en": "Trace the false coin back to those who pass it, then to the workshop." },
       "place": "cairn-market",
-      "npcs": ["master-hobb", "lune-herbalist", "wren", "jory"],
+      "npcs": ["master-hobb", "lune-herbalist", "wren", "jory-gambler"],
       "notes": {
         "fr": "Jour de marché. Maître Hobb et Lune l'herboriste ont chacun reçu des fausses couronnes, toujours d'une gamine pieds nus, Wren, qui achète des broutilles pour « un monsieur ». Wren fuit si on l'aborde brutalement ; rassurée (ou rattrapée), elle avoue que Jory lui donne les pièces et qu'il loge à la Bouilloire de pierre, où Bram Larron l'a vu payer en or des dettes de dés (le personnage peut y passer pendant la scène). Jory, pressé de questions ou suivi, mène à la ruelle des Cuves et à la teinturerie abandonnée ; menacé de la prison ou promis à l'indulgence du conseil, il livre l'atelier et le mot de passe du guetteur (« Bleu de guède »). Toute piste finit à la teinturerie : si Jory s'enfuit, il court prévenir Silas, et le personnage n'a qu'à le suivre. Pas de combat prévu ici.",
         "en": "Market day. Master Hobb and Lune the Herbalist have each received false crowns, always from a barefoot girl, Wren, who buys trifles for \"a gentleman\". Wren runs off if approached roughly; reassured (or caught), she admits that Jory gives her the coins and that he lodges at the Stone Kettle, where Bram Larron has seen him pay dice debts in gold (the character can go there during the scene). Jory, pressed with questions or followed, leads to Vat Lane and the abandoned dye works; threatened with prison or promised the council's leniency, he gives away the workshop and the lookout's password (\"Woad blue\"). Every trail ends at the dye works: if Jory runs, he runs to warn Silas, and the character only has to follow him. No planned fight here."

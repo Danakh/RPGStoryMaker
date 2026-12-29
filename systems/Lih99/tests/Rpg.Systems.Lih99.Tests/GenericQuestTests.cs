@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Rpg.Core.Dice;
 using Rpg.Game;
 using Rpg.Game.AutoPlay;
 using Rpg.Game.GameMaster;
@@ -29,6 +30,18 @@ public sealed partial class GenericQuestTests
 
     private static FilledQuest? Fill(string id, string settlement, int level, int party, ulong seed) =>
         QuestFiller.Fill(Frame(id), Rules, new QuestRequest(Setting, World, settlement, [.. Enumerable.Repeat(level, party)], seed, "quest-test-1"));
+
+    /// <summary>
+    /// The quests of the open campaign are offered in a free game of Arvance too, but for those that depend on it (a condition, an
+    /// event, a goal) and the labyrinths whose gate is in no settlement.
+    /// </summary>
+    [Fact]
+    public void TheQuestsOfTheOpenCampaign_AreOfferedInAFreeGame_WhenTheyStandAlone()
+    {
+        var pool = Settlements.SelectMany(town => Enumerable.Range(1, 20).SelectMany(level => WrittenQuests.Suiting(Rules, Setting, World, town, level, [], [], _ => null, new SeededRandomSource(1))))
+            .Select(q => q.Id).Distinct().Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(["the-pilgrims-road", "the-saltgrave", "the-thousand-steps", "the-well-of-threewells", "the-winter-ledger"], pool);
+    }
 
     [Theory]
     [MemberData(nameof(Frames))]
