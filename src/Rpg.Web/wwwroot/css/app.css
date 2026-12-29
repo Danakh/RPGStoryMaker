@@ -771,32 +771,276 @@ button.small {
             font-weight: 600;
         }
 
-/* A fight in formation: rows of three places, the foes above, the party below. */
-.formation .participants {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.25rem;
-    min-height: 1.5rem;
-    margin-bottom: 0.4rem;
+/* A fight in formation (FormationPanel): the foes on the left, the party on the right, the menus below. */
+.in-formation > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.6rem;
 }
 
-    .formation .participants li {
-        border: 1px solid var(--border);
-        margin-bottom: 0;
-        overflow-wrap: anywhere;
+    .in-formation > header h2 {
+        margin: 0;
     }
 
-.formation .participant-name {
-    flex-wrap: wrap;
+.turn-order {
+    display: flex;
+    gap: 0.3rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.formation-row.reserve {
-    opacity: 0.6;
+    .turn-order li {
+        width: 2.1rem;
+        height: 2.1rem;
+        border: 2px solid #4a78b0;
+        border-radius: 0.3rem;
+        overflow: hidden;
+        --face-text: 0.85rem;
+    }
+
+        .turn-order li.foe {
+            border-color: #b04a3c;
+        }
+
+        .turn-order li.active {
+            outline: 2px solid #e0b23c;
+        }
+
+.battlefield {
+    --face: 8rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 12rem));
+    justify-content: center;
+    gap: 0.3rem 0.6rem;
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    color: #f4efe6;
+    background: radial-gradient(ellipse at 50% 100%, #57534a 0%, #2d3340 55%, #1a1e29 100%);
 }
 
-.formation-row.party.front {
-    border-top: 2px solid var(--border);
-    padding-top: 0.4rem;
+    .battlefield.crowded {
+        --face: 5.5rem;
+    }
+
+    .battlefield a {
+        color: inherit;
+    }
+
+    .battlefield .reserve {
+        grid-column: 1 / 3;
+        grid-row: 2;
+        margin: 0;
+        font-size: 0.75rem;
+        color: #cfc8ba;
+    }
+
+        .battlefield .reserve.party {
+            grid-column: 3 / 5;
+            text-align: right;
+        }
+
+.rank {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+    .rank.party.front {
+        border-left: 1px dashed rgba(255, 255, 255, 0.25);
+    }
+
+    .rank ul {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+.rank-name {
+    text-align: center;
+    font-size: 0.7rem;
+    color: #cfc8ba;
+}
+
+.fighter {
+    width: 100%;
+    max-width: calc(var(--face) + 1.5rem);
+    margin: 0 auto;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.25;
+}
+
+    .fighter .gauge-track {
+        width: var(--face);
+        max-width: 100%;
+        box-sizing: border-box;
+        margin: 0.15rem auto 0;
+        background: rgba(0, 0, 0, 0.5);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .fighter .gauge-fill.power {
+        background: #4f8fd6;
+    }
+
+    .fighter .gauge-fill.low, .fighter .gauge-fill.enemy {
+        background: #d9553f;
+    }
+
+    .fighter.down .face-frame {
+        filter: grayscale(1) brightness(0.55);
+    }
+
+.face-frame {
+    display: block;
+    width: var(--face);
+    max-width: 100%;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    margin: 0 auto 0.15rem;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #4a78b0;
+    border-radius: 0.4rem;
+    background: none;
+    --face-text: 2rem;
+}
+
+.fighter.foe .face-frame {
+    border-color: #b04a3c;
+}
+
+.fighter.active .face-frame {
+    border-color: #ffd257;
+    box-shadow: 0 0 0.8rem #ffd257;
+}
+
+.fighter .face-frame.target {
+    border-color: #ffffff;
+    cursor: crosshair;
+    animation: target-pulse 1.1s ease-in-out infinite alternate;
+}
+
+    .fighter .face-frame.target:hover, .fighter .face-frame.target:focus-visible {
+        border-color: #ffd257;
+        transform: scale(1.06);
+    }
+
+@keyframes target-pulse {
+    to {
+        box-shadow: 0 0 0.9rem #ffffff;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fighter .face-frame.target {
+        animation: none;
+    }
+}
+
+/* Portraits are taller than wide: the square keeps the top, where the face is. */
+.face {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 15%;
+}
+
+    .face.initial {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: var(--face-text);
+        color: #ffffff;
+        background: radial-gradient(circle at 50% 35%, hsl(var(--hue) 35% 45%), hsl(var(--hue) 40% 18%));
+    }
+
+.fighter-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.fighter-state {
+    color: #e3d9b8;
+    font-size: 0.7rem;
+}
+
+.command-window {
+    display: grid;
+    grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.6rem;
+    padding: 0.6rem;
+    border: 2px solid var(--border);
+    border-radius: 0.5rem;
+    /* Tall enough for its menus from one turn to the next. */
+    min-height: 9rem;
+    align-content: start;
+}
+
+    .command-window .resources {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+
+.command-menus {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+    .command-menus button {
+        padding: 0.25rem 0.6rem;
+        text-align: left;
+        color: var(--ink);
+        background: transparent;
+    }
+
+        .command-menus button:hover {
+            background: var(--bg);
+        }
+
+        .command-menus button.active {
+            color: #ffffff;
+            background: var(--accent);
+        }
+
+.command-list {
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+    .command-list p {
+        margin: 0 0 0.4rem;
+    }
+
+/* On a phone: the menus in a line, smaller portraits. */
+@media (max-width: 40rem) {
+    .battlefield, .battlefield.crowded {
+        --face: 3.8rem;
+        gap: 0.2rem;
+        padding: 0.35rem;
+    }
+
+    .command-window {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .command-menus {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
 }
 
 .encounter-menus {
@@ -2483,7 +2727,7 @@ html[data-contrast="high"] {
 
 @media (max-width: 60rem) {
     .story-maker {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .story-output {

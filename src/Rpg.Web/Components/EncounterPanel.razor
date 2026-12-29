@@ -1,6 +1,12 @@
 @inherits LocalizedComponent
-@* An encounter in progress: participants in turn order (or face to face in rows, for a fight in formation), the player's resources and
-   the available commands as buttons (menus opened one at a time when the system asks for it). *@
+@* An encounter in progress: participants in turn order, the player's resources and the available commands as buttons (menus opened
+   one at a time when the system asks for it). A fight in formation has its own drawing. *@
+
+@if (Encounter.InFormation)
+{
+    <FormationPanel Encounter="Encounter" SystemId="@SystemId" GameId="@GameId" Characters="Characters" Busy="Busy" OnCommand="OnCommand" />
+    return;
+}
 
 <section class="@(Encounter.Map is null ? "panel encounter" : "encounter on-map")">
     <h2>@Encounter.Title</h2>
@@ -10,36 +16,12 @@
         <BattleMap Map="map" Selected="@Token" Aiming="_aiming?.Cells" Area="_aiming?.Area" Command="@_aiming?.Label" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
     }
 
-    @if (Encounter.Participants.Any(p => p.Row is not null))
-    {
-        <div class="formation">
-            @foreach (var (player, row) in Ranks)
-            {
-                var standing = Encounter.Participants.Where(p => p.IsPlayer == player && p.Row == row).ToList();
-                @if (standing.Count > 0 || row != "reserve")
-                {
-                    <div class="formation-row @(player ? "party" : "foes") @row">
-                        <div class="command-title">@RankName(player, row)</div>
-                        <ul class="participants">
-                            @foreach (var p in standing)
-                            {
-                                @Participant(p)
-                            }
-                        </ul>
-                    </div>
-                }
-            }
-        </div>
-    }
-    else
-    {
-        <ul class="participants">
-            @foreach (var p in Encounter.Participants)
-            {
-                @Participant(p)
-            }
-        </ul>
-    }
+    <ul class="participants">
+        @foreach (var p in Encounter.Participants)
+        {
+            @Participant(p)
+        }
+    </ul>
 
     @if (Encounter.Resources.Count > 0)
     {
@@ -81,17 +63,6 @@
 </section>
 
 @code {
-    /// <summary>From the back of the foes to the back of the party, as they face each other.</summary>
-    private static readonly (bool Player, string Row)[] Ranks =
-        [(false, "reserve"), (false, "back"), (false, "front"), (true, "front"), (true, "back"), (true, "reserve")];
-
-    private string RankName(bool player, string row) => row switch
-    {
-        "reserve" => player ? T("Votre réserve", "Your reserve") : T("Réserve ennemie", "Enemy reserve"),
-        "back" => player ? T("Votre rangée arrière", "Your back row") : T("Arrière ennemi", "Enemy back row"),
-        _ => player ? T("Votre rangée avant", "Your front row") : T("Avant ennemi", "Enemy front row"),
-    };
-
     /// <summary>The token last chosen on the map: its commands are the ones shown; the one most can be done to otherwise.</summary>
     private string? _token;
 
@@ -139,6 +110,10 @@
 
     [Parameter, EditorRequired] public EncounterDto Encounter { get; set; } = null!;
     [Parameter] public string SystemId { get; set; } = "";
+    /// <inheritdoc cref="FormationPanel.GameId"/>
+    [Parameter] public string? GameId { get; set; }
+    /// <inheritdoc cref="FormationPanel.Characters"/>
+    [Parameter] public IReadOnlyDictionary<string, string>? Characters { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback<string> OnCommand { get; set; }
 }

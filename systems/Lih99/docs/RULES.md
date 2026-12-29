@@ -273,7 +273,7 @@ Each side rolls initiative with its best AGI. The winning side acts first, in th
 
 Each side has a **front row** and a **back row**. Melee weapons strike from the front row at the enemy front row; ranged weapons and magic reach everything. If a front row is empty, its back row becomes the front row.
 
-On your turn: **one action** and **one move** (change row, stand up, draw something).
+On your turn: **one action** and **one move** (change row, stand up, draw something). Drawing something is taking another weapon, a shield or an accessory in hand, or putting one away; the rest of the equipment is not changed in a fight.
 
 Actions: attack, skill, spell, use an item, **defend** (+3 Evasion until your next turn), help (an ally's next check is favorable), flee.
 
@@ -347,7 +347,7 @@ A game option, off by default ("Fights in formation (JRPG)"). Attacks, magic, co
 - **Monsters keep rows too**: those with a skill that works from afar stand behind, the others in front, bosses first. Behind others, a monster uses that skill every time; without one, it steps forward if there is room, or waits (+3 Evasion). A Cave Bat still flies over the front row.
 - **Turns**: everyone rolls their own initiative (2d10 + AGI) once, at the start of the fight, and acts in that order each round, the two sides mixed; on a tie, the party first. Chants and circles still take effect at the end of the round. A surprised side loses its first round.
 - **The player commands every member** of the party on their turn. A companion may be left to their tactics for one turn or for the rest of the fight. Those going along without a sheet always play by themselves.
-- **Moving**: one change of row a turn. When the other row is full, one swaps places with an ally standing there.
+- **Moving**: one move a turn: a change of row, or of weapon, shield or accessory (6.1). When the other row is full, one swaps places with an ally standing there.
 - **Fleeing**: one attempt a round, by whoever acts; on a failure, those of the party who have not acted yet lose their turn.
 
 The number of monsters does not change, and with everyone automatic large fights cost about as much in both modes.

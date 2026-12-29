@@ -12,7 +12,11 @@ public sealed record CreationPortraitRequest(IReadOnlyList<IReadOnlyList<string>
 public sealed record PortraitRequest(string? Npc = null, string? Appearance = null);
 
 /// <summary>The portraits of a game: the hero's, the ids of the NPCs drawn, and whether a portrait can be drawn now (an image model is set up).</summary>
-public sealed record GamePortraitsDto(bool Hero, IReadOnlyList<string> Npcs, bool CanDraw);
+/// <param name="Owners">The same people by the name a fight calls them.</param>
+public sealed record GamePortraitsDto(bool Hero, IReadOnlyList<string> Npcs, bool CanDraw, IReadOnlyList<PortraitOwnerDto> Owners);
+
+/// <param name="Npc">The NPC's id; null: the hero.</param>
+public sealed record PortraitOwnerDto(string Name, string? Npc);
 
 // ───────────── The image model (the page's, or local Soroto's) ─────────────
 

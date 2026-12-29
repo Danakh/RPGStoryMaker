@@ -1,0 +1,284 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* A fight in formation (JRPG): the two sides face to face in rows with their portraits, the order of the turns above, the menus
+   below. An action aimed at someone is chosen first, then its target: on the portraits, or on the buttons with their names. *@
+
+<section class="panel encounter in-formation" @onkeydown="OnKeyDown">
+    <header>
+        <h2>@Encounter.Title</h2>
+        @if (Order.Count > 0)
+        {
+            <ol class="turn-order" aria-label="@T("Ordre des tours", "Turn order")">
+                @foreach (var p in Order)
+                {
+                    <li class="@Side(p) @(p.IsActive ? "active" : "")" title="@p.Name">@Face(p)<span class="visually-hidden">@p.Name</span></li>
+                }
+            </ol>
+        }
+    </header>
+
+    <div class="battlefield @(Crowded ? "crowded" : "")">
+        @foreach (var (player, row) in Ranks)
+        {
+            <div class="rank @(player ? "party" : "foes") @row">
+                <div class="rank-name">@(row == "back" ? T("Arrière", "Back") : T("Avant", "Front"))</div>
+                <ul aria-label="@RankName(player, row)">
+                    @foreach (var p in Standing(player, row))
+                    {
+                        <li @key="@(p.Id ?? p.Name)" class="fighter @Side(p) @(p.IsActive ? "active" : "") @(p.IsDown ? "down" : "")">
+                            @if (AimAt(p) is { } command)
+                            {
+                                <button type="button" class="face-frame target" disabled="@Busy" title="@($"{Aimed?.Label} → {p.Name}")" aria-label="@($"{Aimed?.Label} → {p.Name}")"
+                                        @onclick="() => SendAsync(command)">@Face(p)</button>
+                            }
+                            else
+                            {
+                                <div class="face-frame">@Face(p)</div>
+                            }
+                            <div class="fighter-name"><CompendiumText Text="@p.Name" Links="p.Links" SystemId="@SystemId" /></div>
+                            <div class="gauge-track small"><div class="gauge-fill @(p.IsPlayer ? Level(p) : "enemy")" style="width: @(Percent(p.HitPoints, p.MaxHitPoints))%"></div></div>
+                            @if (p.IsPlayer)
+                            {
+                                <div class="fighter-figures"><span>@T("PV", "HP") @p.HitPoints/@p.MaxHitPoints</span></div>
+                            }
+                            @if (p.Power is { } power)
+                            {
+                                <div class="gauge-track small"><div class="gauge-fill power" style="width: @(Percent(power.Value, power.Maximum))%"></div></div>
+                                <div class="fighter-figures"><span>@power.Label @power.Value/@power.Maximum</span></div>
+                            }
+                            @if (p.State.Length > 0)
+                            {
+                                <div class="fighter-state">@p.State</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @foreach (var player in new[] { false, true })
+        {
+            @if (Standing(player, "reserve") is { Count: > 0 } waiting)
+            {
+                <p class="reserve @(player ? "party" : "foes")">@RankName(player, "reserve")@Colon @string.Join(", ", waiting.Select(p => p.Name))</p>
+            }
+        }
+    </div>
+
+    <div class="command-window">
+        @if (Encounter.Commands.Count > 0)
+        {
+            <div class="command-menus" role="group" aria-label="@T("Actions", "Actions")">
+                @foreach (var group in Encounter.Commands)
+                {
+                    <button type="button" class="@(group == Open ? "active" : "")" aria-pressed="@(group == Open ? "true" : "false")" @onclick="() => OpenMenu(group)">@group.Title</button>
+                }
+            </div>
+            <div class="command-list">
+                @if (Aimed is { } aimed)
+                {
+                    <p class="command-title" role="status">@T($"{aimed.Label} : choisissez la cible, ici ou sur son portrait.", $"{aimed.Label}: choose the target, here or on its portrait.")</p>
+                    <div class="row">
+                        @foreach (var command in aimed.Commands)
+                        {
+                            <button type="button" class="secondary small @Color(command.Color)" title="@command.Hint" disabled="@Busy" @onclick="() => SendAsync(command)">@NameOf(command)</button>
+                        }
+                        @if (_aiming is not null)
+                        {
+                            <button type="button" class="small" @onclick="() => _aiming = null">@T("Retour", "Back")</button>
+                        }
+                    </div>
+                }
+                else if (Open is { } open)
+                {
+                    @if (open.Note is { } note)
+                    {
+                        <p class="command-title">@note</p>
+                    }
+                    @if (open.Commands.Count == 0)
+                    {
+                        <p class="muted small">@T("Rien d’autre à choisir ce tour.", "Nothing else to choose this turn.")</p>
+                    }
+                    <div class="row">
+                        @foreach (var choice in Choices(open))
+                        {
+                            <button type="button" class="secondary small @Color(choice.Commands[0].Color)" title="@choice.Commands[0].Hint" disabled="@Busy" @onclick="() => ChooseAsync(choice)">@choice.Label</button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="muted">…</p>
+        }
+        @if (Encounter.Resources.Count > 0)
+        {
+            <div class="resources">
+                @foreach (var resource in Encounter.Resources)
+                {
+                    <span class="resource"><strong>@resource.Label</strong> @resource.Value</span>
+                }
+            </div>
+        }
+    </div>
+
+    <details>
+        <summary>@T("Commandes texte", "Text commands")</summary>
+        <pre>@Encounter.Help</pre>
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public EncounterDto Encounter { get; set; } = null!;
+    [Parameter] public string SystemId { get; set; } = "";
+    /// <summary>The game whose people fight: their portraits are those they have in it.</summary>
+    [Parameter] public string? GameId { get; set; }
+    /// <summary>Characters of the library who may fight, by name (a practice fight).</summary>
+    [Parameter] public IReadOnlyDictionary<string, string>? Characters { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+
+    /// <summary>From the back of the foes, on the left, to the back of the party, on the right.</summary>
+    private static readonly (bool Player, string Row)[] Ranks = [(false, "back"), (false, "front"), (true, "front"), (true, "back")];
+
+    private string RankName(bool player, string row) => row switch
+    {
+        "reserve" => player ? T("Votre réserve", "Your reserve") : T("Réserve ennemie", "Enemy reserve"),
+        "back" => player ? T("Votre rangée arrière", "Your back row") : T("Arrière ennemi", "Enemy back row"),
+        _ => player ? T("Votre rangée avant", "Your front row") : T("Avant ennemi", "Enemy front row"),
+    };
+
+    private List<EncounterParticipantDto> Standing(bool player, string row) => [.. Encounter.Participants.Where(p => p.IsPlayer == player && p.Row == row)];
+
+    /// <summary>A row of three or more: smaller portraits, for the menus to stay in sight.</summary>
+    private bool Crowded => Ranks.Any(r => Standing(r.Player, r.Row).Count > 2);
+
+    private List<EncounterParticipantDto> Order => [.. Encounter.Participants.Where(p => p.Turn is not null).OrderBy(p => p.Turn)];
+
+    private static string Side(EncounterParticipantDto p) => p.IsPlayer ? "party" : "foe";
+
+    private static int Percent(int value, int maximum) => maximum <= 0 ? 0 : Math.Clamp(value * 100 / maximum, 0, 100);
+
+    private static string Level(EncounterParticipantDto p) => Percent(p.HitPoints, p.MaxHitPoints) switch { <= 25 => "low", <= 50 => "half", _ => "" };
+
+    private static string Color(string? color) => color is null ? "" : $"colored color-{color}";
+
+    // ───── Menus ─────
+
+    /// <summary>The menu last opened, by its title: kept from turn to turn, whoever plays.</summary>
+    private string? _menu;
+
+    /// <summary>The action waiting for its target.</summary>
+    private string? _aiming;
+
+    private EncounterCommandGroupDto? Open => Encounter.Commands.FirstOrDefault(g => g.Title == _menu) ?? Encounter.Commands.FirstOrDefault();
+
+    private sealed record Choice(string Label, IReadOnlyList<EncounterCommandDto> Commands);
+
+    /// <summary>A button per action: the same one at several targets is one choice, one at a single target names it.</summary>
+    private List<Choice> Choices(EncounterCommandGroupDto group) =>
+    [
+        .. group.Commands.GroupBy(c => c.Target is null ? c.Command : $"→{c.Action}")
+            .Select(g => g.First() is { Target: not null, Action: { } action } first
+                ? new Choice(g.Count() == 1 ? $"{action} → {NameOf(first)}" : action, [.. g])
+                : new Choice(g.First().Label, [.. g])),
+    ];
+
+    /// <summary>What is being aimed: the action chosen, or the only one of the open menu (Attack), whose target is all there is to choose.</summary>
+    private Choice? Aimed => Open is null ? null
+        : Choices(Open) is [{ Commands: [{ Target: not null, Action: { } action }, ..] } only] ? only with { Label = action }
+        : _aiming is null ? null : Choices(Open).FirstOrDefault(c => c.Commands.Count > 1 && c.Label == _aiming);
+
+    private EncounterCommandDto? AimAt(EncounterParticipantDto p) => p.Id is null ? null : Aimed?.Commands.FirstOrDefault(c => c.Target == p.Id);
+
+    private string NameOf(EncounterCommandDto command) => Encounter.Participants.FirstOrDefault(p => p.Id == command.Target)?.Name ?? command.Label;
+
+    private void OpenMenu(EncounterCommandGroupDto group) => (_menu, _aiming) = (group.Title, null);
+
+    private Task ChooseAsync(Choice choice)
+    {
+        if (choice.Commands.Count == 1)
+            return SendAsync(choice.Commands[0]);
+        _aiming = choice.Label;
+        return Task.CompletedTask;
+    }
+
+    private Task SendAsync(EncounterCommandDto command)
+    {
+        _aiming = null;
+        return OnCommand.InvokeAsync(command.Command);
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _aiming = null;
+    }
+
+    // ───── Portraits ─────
+
+    /// <summary>The portraits read, by name; null: none, or not there yet.</summary>
+    private readonly Dictionary<string, PortraitDto?> _faces = [];
+
+    /// <summary>The address of each portrait of the game, by its owner's name.</summary>
+    private Task<Dictionary<string, string>>? _owners;
+    private string? _ownersOf;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_owners is null || _ownersOf != GameId)
+        {
+            _faces.Clear();
+            (_ownersOf, _owners) = (GameId, OwnersAsync(GameId));
+        }
+        var unread = Encounter.Participants.Select(p => p.Name).Where(name => _faces.TryAdd(name, null)).ToList();
+        if (unread.Count == 0)
+            return;
+        var (faces, owners) = (GameId, await _owners);
+        foreach (var name in unread)
+        {
+            var url = owners.GetValueOrDefault(name)
+                ?? (Characters?.GetValueOrDefault(name) is { } id ? $"api/systems/{SystemId}/characters/{Uri.EscapeDataString(id)}/portrait" : null);
+            if (url is null)
+                continue;
+            try
+            {
+                var portrait = await Api.GetAsync<PortraitDto?>(url);
+                if (faces == GameId)
+                    _faces[name] = portrait;
+            }
+            catch (ApiException)
+            {
+                // Only a picture: the initial stays.
+            }
+        }
+    }
+
+    private async Task<Dictionary<string, string>> OwnersAsync(string? gameId)
+    {
+        if (string.IsNullOrEmpty(gameId))
+            return [];
+        var game = $"api/systems/{SystemId}/games/{Uri.EscapeDataString(gameId)}";
+        try
+        {
+            var portraits = await Api.GetAsync<GamePortraitsDto>($"{game}/portraits");
+            return portraits.Owners.GroupBy(o => o.Name).ToDictionary(g => g.Key,
+                g => $"{game}/portrait" + (g.First().Npc is { } npc ? $"?npc={Uri.EscapeDataString(npc)}" : ""));
+        }
+        catch (ApiException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The portrait, or the initial (and number) on a color of its own, warm for the foes and cold for the party: the same for every monster of a kind.</summary>
+    private RenderFragment Face(EncounterParticipantDto p) => _faces.GetValueOrDefault(p.Name) is { } portrait
+        ? @<img class="face" src="data:@portrait.MediaType;base64,@portrait.Data" alt="" />
+        : @<span class="face initial" style="--hue: @Hue(p)" aria-hidden="true">@Initial(p.Name)</span>;
+
+    private static string Kind(string name) => name.TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+
+    private static string Initial(string name) => Kind(name) is { Length: > 0 } kind ? char.ToUpperInvariant(kind[0]) + name[kind.Length..].Trim() : name;
+
+    private static int Hue(EncounterParticipantDto p) => (p.IsPlayer ? 170 : -60) + Kind(p.Name).Aggregate(7, (hash, c) => (hash * 31 + c) % 1009) % 120;
+}

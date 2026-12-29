@@ -178,6 +178,14 @@ public class FormationTests
             Assert.True(view.Menus);
             Assert.All(view.Participants, p => Assert.NotEqual(EncounterRow.None, p.Row));
             Assert.Single(view.Participants, p => p.IsActive);
+            Assert.True(view.Participants.Single(p => p.IsActive).Turn == 0);
+            // What is aimed at someone names them, and says what is done to them.
+            Assert.All(view.Commands.SelectMany(g => g.Commands).Where(c => c.Target is not null), c =>
+            {
+                Assert.Contains(view.Participants, p => p.Id == c.Target);
+                Assert.NotNull(c.Action);
+            });
+            Assert.All(view.Commands.Where(g => g.Title.English == "Attack").SelectMany(g => g.Commands), c => Assert.NotNull(c.Target));
             titles.UnionWith(view.Commands.Select(g => g.Title[Language.English]));
             var state = JsonSerializer.Serialize(fight.State, CharacterSheet.JsonOptions);
             var saved = party.Select((_, i) => fight.CharacterOf(fight.State.Fighters[i]).Save()).ToList();
@@ -190,7 +198,35 @@ public class FormationTests
             }
             fight.Act("auto");
         }
-        Assert.Superset(new HashSet<string> { "Attack", "Skills", "Magic", "Items", "Tactics" }, titles);
+        Assert.Superset(new HashSet<string> { "Attack", "Skills", "Magic", "Items", "Equipment", "Tactics" }, titles);
+    }
+
+    /// <summary>A weapon, a shield or an accessory takes the move of the turn (RULES.md, 6.1), the rest is not changed in a fight.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChangingWeapon_TakesTheMove_AndLeavesTheAction(bool formation)
+    {
+        var hero = As("warrior", 20, 0).Receive("copper-spear", 1).Receive("copper-dagger", 1).Receive("leather-jacket", 1);
+        var held = hero.Weapon!;
+        Assert.NotEqual("copper-spear", held.Id);
+        var fight = Fight.Start(Members([hero, As("warrior", 20, 1)]), [Foes("cave-ram-12", 2)], new SeededRandomSource(1), formation: formation);
+        while (fight.Actor != fight.Hero)
+            fight.Act("defend");
+        IReadOnlyList<string> Offered() => [.. new Lih99Encounter(fight).View.Commands.SelectMany(g => g.Commands).Select(c => c.Command).Where(c => c.StartsWith("equip ", StringComparison.Ordinal))];
+        Assert.Contains("equip copper-spear", Offered());
+        Assert.DoesNotContain("equip leather-jacket", Offered());
+        Assert.Throws<LocalizedException>(() => fight.Act("equip leather-jacket"));
+        Assert.Throws<LocalizedException>(() => fight.Act($"equip {held.Id}"));
+
+        int round = fight.Round;
+        fight.Act("equip copper-spear");
+        Assert.Equal("copper-spear", fight.StatsOf(fight.Hero).Sheet.Weapon!.Id);
+        Assert.Same(fight.Hero, fight.Actor);
+        Assert.Equal(round, fight.Round);
+        Assert.Empty(Offered());
+        Assert.Throws<LocalizedException>(() => fight.Act("equip copper-dagger"));
+        fight.Act("attack 1");
     }
 
     /// <summary>

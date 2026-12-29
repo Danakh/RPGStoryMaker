@@ -114,6 +114,9 @@ public class WebInterfaceTests
         Assert.True(fight.Encounter!.Menus);
         Assert.Equal(4, fight.Encounter.Participants.Count);
         Assert.All(fight.Encounter.Participants, p => Assert.NotNull(p.Row));
+        Assert.All(fight.Encounter.Participants, p => Assert.Equal(p.IsPlayer, p.Power is not null));
+        Assert.All(fight.Encounter.Commands.Single(g => g.Title == "Attack").Commands, c => Assert.Contains(fight.Encounter.Participants, p => p.Id == c.Target && !p.IsPlayer));
+        Assert.Contains("Weapon: Copper short sword", fight.Encounter.Commands.Single(g => g.Title == "Equipment").Note, StringComparison.Ordinal);
 
         // More monsters than the floor allows: said, not cut down in silence.
         Assert.Equal(System.Net.HttpStatusCode.BadRequest,

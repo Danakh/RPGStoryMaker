@@ -33,10 +33,10 @@
             <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
-        @* A fight on a map takes the wide column, above the story. *@
-        @if (State?.Encounter is { Map: not null } battle)
+        @* A fight on a map or in formation takes the wide column, above the story. *@
+        @if (State?.Encounter is { } battle && IsWide(battle))
         {
-            <EncounterPanel Encounter="battle" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
+            <EncounterPanel Encounter="battle" SystemId="@SystemId" GameId="@GameId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
         }
 
         @* A log for screen readers: lines added are read once the turn is over (aria-busy), not the streamed narration. *@
@@ -59,7 +59,7 @@
         {
             <ChoicesPanel @key="_game.Undone" Game="_game" />
         }
-        @if (State?.Encounter is { Map: null } encounter)
+        @if (State?.Encounter is { } encounter && !IsWide(encounter))
         {
             <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
         }
@@ -130,6 +130,8 @@
     private OpenGame _game = null!;
 
     private GameStateDto? State => _game.State;
+
+    private static bool IsWide(EncounterDto encounter) => encounter.Map is not null || encounter.InFormation;
 
     /// <summary>What the merchants sell and the map can be read, but nothing asked of them: a turn, a fight, a game over.</summary>
     private bool OnlyLooking => _game.Busy || State is { IsOver: true } or { Encounter: not null };

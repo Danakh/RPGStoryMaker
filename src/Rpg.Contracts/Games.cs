@@ -79,18 +79,35 @@ public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> G
 
 /// <param name="Row">"front", "back" or "reserve" in a fight in formation; null: no rows.</param>
 public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown,
-    IReadOnlyList<CompendiumLinkDto>? Links = null, string? Row = null);
+    IReadOnlyList<CompendiumLinkDto>? Links = null, string? Row = null)
+{
+    /// <summary>What <see cref="EncounterCommandDto.Target"/> calls them.</summary>
+    public string? Id { get; init; }
+    /// <summary>Place among those who still act this round, 0 for whoever acts now; null: not told, or already acted.</summary>
+    public int? Turn { get; init; }
+    /// <summary>What they spend besides their hit points (MP).</summary>
+    public GaugeDto? Power { get; init; }
+}
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
 /// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>
 /// <param name="Cells">Squares of the map it can be aimed at ("e5"): the one chosen is added to the command.</param>
-public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null, IReadOnlyList<string>? Cells = null, EncounterAreaDto? Area = null);
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null, IReadOnlyList<string>? Cells = null, EncounterAreaDto? Area = null)
+{
+    /// <summary>The participant it is aimed at (<see cref="EncounterParticipantDto.Id"/>), and what is done to them, without their name; null: aimed at nobody.</summary>
+    public string? Target { get; init; }
+    public string? Action { get; init; }
+}
 
 /// <summary>An area to aim at a square of the map (see Rpg.Game.Rules.EncounterArea): the square chosen is added to the command.</summary>
 public sealed record EncounterAreaDto(string Shape, int Size, int Width, bool FromSelf, int Range, int X, int Y, int Side, IReadOnlyList<string> Untouched, int Spared);
 
 /// <param name="Token">On a map, the token these commands are about.</param>
-public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands, string? Token = null);
+public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands, string? Token = null)
+{
+    /// <summary>What to know before choosing (what is worn now).</summary>
+    public string? Note { get; init; }
+}
 
 public sealed record EncounterFeatureDto(string Name, IReadOnlyList<EncounterSquareDto> Squares);
 
@@ -128,7 +145,11 @@ public sealed record EncounterDto(
     IReadOnlyList<SheetEntryDto> Resources,
     IReadOnlyList<EncounterCommandGroupDto> Commands,
     bool Menus = false,
-    EncounterMapDto? Map = null);
+    EncounterMapDto? Map = null)
+{
+    /// <summary>Two sides face to face in rows, drawn with their portraits.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool InFormation => Participants.Any(p => p.Row is not null);
+}
 
 /// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
 /// <param name="Character">Character sheet, as text.</param>

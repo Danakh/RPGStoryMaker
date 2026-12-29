@@ -110,10 +110,16 @@ public sealed partial class GameHost
             encounter.Help[l],
             view.Title[l],
             view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown,
-                Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())).ToList(),
+                Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())
+            {
+                Id = p.Id, Turn = p.Turn, Power = p.Power is { } power ? new GaugeDto(power.Label[l], power.Value, power.Maximum, power.Hint?[l]) : null,
+            }).ToList(),
             Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
-                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color), c.Cells, c.Area is { } area ? Area(area) : null)).ToList(), g.Token)).ToList(),
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color), c.Cells, c.Area is { } area ? Area(area) : null) { Target = c.Target, Action = c.Action?[l] }).ToList(), g.Token)
+            {
+                Note = g.Note?[l],
+            }).ToList(),
             view.Menus,
             view.Map is { } map ? Map(map, l) : null);
     }

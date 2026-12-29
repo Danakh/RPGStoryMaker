@@ -321,6 +321,52 @@ public sealed partial class Fight
             _state.Queue.RemoveAll(id => id != actor.Id && Members.Any(m => m.Id == id && !m.Down));
     }
 
+    // ───── Equipment ─────
+
+    /// <summary>
+    /// Why this one cannot change this piece of equipment now (RULES.md, 6.1: a weapon, a shield or an accessory takes the move of the
+    /// turn; the rest is not changed in a fight); null when they can.
+    /// </summary>
+    public LocalizedText? CannotHandle(Fighter member, ItemDefinition item) =>
+        item.BodySlot is not (Slots.Weapon or Slots.OffHand or Slots.Accessory) ? new("En plein combat, on ne change que d'arme, de bouclier ou d'accessoire.", "In a fight, one only changes weapon, shield or accessory.")
+        : member.Moved ? LocalizedText.Create(l => l.Pick($"{member.Name[l]} a déjà pris son déplacement ce tour.", $"{member.Name[l]} has already used their move this turn."))
+        : null;
+
+    /// <summary>What this one carries and could take in hand or put on now.</summary>
+    public IReadOnlyList<ItemDefinition> EquipmentFor(Fighter member)
+    {
+        var sheet = CharacterOf(member).Sheet;
+        return [.. sheet.Items.Where(i => i.Value > sheet.CountWorn(i.Key)).Select(i => Catalog.Instance.Item(i.Key)).Where(i => CannotHandle(member, i) is null && sheet.CannotEquip(i) is null)];
+    }
+
+    /// <summary>Takes a piece of equipment in hand or puts it away: the move of the turn, the action remains.</summary>
+    private void Handle(Fighter member, string name, bool putOn)
+    {
+        var character = CharacterOf(member);
+        var item = character.Sheet.Find(name) ?? throw new LocalizedException("Aucun équipement de ce nom sur vous.", "You carry no equipment of that name.");
+        Refuse(CannotHandle(member, item));
+        int worn = character.Sheet.CountWorn(item.Id);
+        if (putOn && worn > 0 && worn >= character.Sheet.Count(item.Id))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : déjà équipé.", $"{item.Name[l]}: already equipped.")));
+        if (!putOn && worn == 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : pas équipé.", $"{item.Name[l]}: not equipped.")));
+        character.Sheet = putOn ? character.Sheet.Equip(item) : character.Sheet.Unequip(item);
+        Step(member);
+        MeasureMembers();
+        Say(LocalizedText.Create(l => putOn ? l.Pick($"{member.Name[l]} s'équipe : {item.Name[l]}.", $"{member.Name[l]} equips: {item.Name[l]}.")
+            : l.Pick($"{member.Name[l]} range : {item.Name[l]}.", $"{member.Name[l]} puts away: {item.Name[l]}.")));
+    }
+
+    /// <summary>The members' maximum HP as their sheets now make them. Nothing is given back.</summary>
+    private void MeasureMembers()
+    {
+        foreach (var fighter in Members.Where(m => m.Member is not null))
+        {
+            fighter.MaxHitPoints = StatsOf(fighter).MaxHitPoints;
+            fighter.HitPoints = Math.Min(fighter.HitPoints, fighter.MaxHitPoints);
+        }
+    }
+
     private static void Refuse(LocalizedText? reason)
     {
         if (reason is not null)
@@ -348,6 +394,7 @@ public sealed partial class Fight
         objet <médicament> [nom] : utiliser un médicament
         défendre : +3 en Esquive jusqu'au prochain tour
         avant, arrière : changer de rangée (déplacement, l'action reste)
+        équiper <objet>, ranger <objet> : changer d'arme, de bouclier ou d'accessoire (déplacement, l'action reste)
         aider <nom> : la prochaine attaque de ce compagnon est favorable
         exiger : exiger la reddition (contre des personnes, une fois par combat) ; une personne tombée à 0 PV est à terre, vivante le plus souvent
         dire <paroles> : parler sans perdre son tour (une phrase entière suffit)
@@ -372,6 +419,7 @@ public sealed partial class Fight
         item <medicine> [name]: use a medicine
         defend: +3 Evasion until the next turn
         front, back: change row (a move, the action remains)
+        equip <item>, unequip <item>: change weapon, shield or accessory (a move, the action remains)
         help <name>: this companion's next attack is favorable
         demand: demand surrender (of people, once a fight); a person brought to 0 HP is down, mostly alive
         say <words>: speak without losing your turn (a whole sentence is enough)
@@ -480,6 +528,10 @@ public sealed partial class Fight
                     Swap(actor, behind);
                 else
                     ChangeRow(actor, back: true);
+                turnOver = false;
+                break;
+            case "equiper" or "equip" or "ranger" or "unequip" when rest.Length > 0:
+                Handle(actor, command.Trim()[(command.Trim().IndexOf(' ') + 1)..], putOn: words[0] is "equiper" or "equip");
                 turnOver = false;
                 break;
             case "aider" or "help" when rest.Length > 0:

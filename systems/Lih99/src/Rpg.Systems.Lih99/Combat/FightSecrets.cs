@@ -167,12 +167,8 @@ public sealed partial class Fight
         if (character.Apply(action) is not GmActionApplied applied)
             throw new InvalidOperationException("A validated reset was refused.");
         _state.Growth = GrowthOptions.ToDictionary(o => o, o => Math.Min(_state.Growth?.GetValueOrDefault(o) ?? before[o], character.Sheet.Level(o)));
-        // Another job changes the effects the whole party gets. Nothing is given back.
-        foreach (var fighter in Members.Where(m => m.Member is not null))
-        {
-            fighter.MaxHitPoints = StatsOf(fighter).MaxHitPoints;
-            fighter.HitPoints = Math.Min(fighter.HitPoints, fighter.MaxHitPoints);
-        }
+        // Another job changes the effects the whole party gets.
+        MeasureMembers();
         Say(applied.Note, LocalizedText.Create(l => l.Pick($"{member.Name[l]} change en plein combat, sans un geste ({Isekai.Describe(character.Sheet.Bonus)[l]})", $"{member.Name[l]} changes in the middle of the fight, without a gesture ({Isekai.Describe(character.Sheet.Bonus)[l]})")));
         return true;
     }

@@ -166,7 +166,7 @@
             }
             @if (Draft.Fight.Encounter is { } encounter)
             {
-                <EncounterPanel Encounter="encounter" SystemId="@Draft.SystemId" Busy="@(_busy || Draft.Fight.IsOver)" OnCommand="CommandAsync" />
+                <EncounterPanel Encounter="encounter" SystemId="@Draft.SystemId" GameId="@Draft.Game" Characters="_library" Busy="@(_busy || Draft.Fight.IsOver)" OnCommand="CommandAsync" />
             }
             <section class="panel">
                 <h2>@T("Déroulement", "Course of the fight")</h2>
@@ -189,6 +189,8 @@
 
     private List<GameSummaryDto> _games = [];
     private List<DraftFighter> _characters = [];
+    /// <summary>The library's characters by name, for their portraits.</summary>
+    private Dictionary<string, string> _library = [];
     private PracticeSetupDto? _setup;
     private string _search = "";
     /// <summary>Counts the additions: the list goes back to its first line after each.</summary>
@@ -256,6 +258,7 @@
         _setup = await Api.GetAsync<PracticeSetupDto>($"{Base}/practice-fight/setup");
         _games = [.. (await Api.GetAsync<List<GameSummaryDto>>($"{Base}/games")).OrderByDescending(g => g.LastPlayed)];
         _characters = [.. (await Api.GetAsync<List<CharacterSummaryDto>>($"{Base}/characters")).Select(c => new DraftFighter(c.Id, null, c.Name, c.Summary, "character"))];
+        _library = _characters.GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First().Id);
         if (_games.All(g => g.Id != Draft.Game))
             Draft.Game = "";
         Draft.Cast = await LoadCastAsync(Draft.Game);

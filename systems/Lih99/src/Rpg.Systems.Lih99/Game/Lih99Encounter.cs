@@ -54,6 +54,8 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
 
     private string Order(Language l) => string.Join(" → ", fight.Upcoming.Select(f => f.Name[l]));
 
+    private static readonly LocalizedText Gear = new("Équipement", "Equipment");
+
     /// <summary>The menus of a fight in formation, and the commands each holds.</summary>
     private static readonly IReadOnlyList<(LocalizedText Title, string[] Words)> Menus =
     [
@@ -61,20 +63,24 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
         (new("Compétences", "Skills"), ["strike", "slash", "savage", "royal", "pent", "dead", "bulwark", "plating", "jinx", "slow", "overdrive", "bond", "call"]),
         (new("Magie", "Magic"), ["bolt", "storm", "wall", "heal", "group", "purify", "starfall", "burst", "release", "law"]),
         (new("Objets", "Items"), ["item", "orb"]),
+        (Gear, ["equip"]),
         (new("Tactique", "Tactics"), []),
     ];
 
-    /// <summary>The same commands by what one does instead of by enemy: Attack, Skills, Magic, Items, Tactics.</summary>
-    private static List<EncounterCommandGroup> ByMenu(IEnumerable<EncounterCommandGroup> byEnemy, IEnumerable<EncounterCommand> others)
+    /// <summary>The same commands by what one does instead of by enemy: Attack, Skills, Magic, Items, Equipment, Tactics.</summary>
+    /// <param name="worn">What the one playing has in hand and on the body, told with the equipment.</param>
+    private static List<EncounterCommandGroup> ByMenu(IEnumerable<EncounterCommandGroup> byEnemy, IEnumerable<EncounterCommand> others, LocalizedText worn)
     {
         var all = byEnemy.SelectMany(g => g.Commands.Select(c => c with
         {
             Label = c.Command.StartsWith("attack ", StringComparison.Ordinal) ? g.Title : LocalizedText.Create(l => $"{c.Label[l]} → {g.Title[l]}"),
         })).Concat(others).ToList();
         string Word(EncounterCommand command) => command.Command.Split(' ')[0];
-        return [.. Menus.Select(m => new EncounterCommandGroup(m.Title, [.. all.Where(c => m.Words.Length > 0 ? m.Words.Contains(Word(c)) : !Menus.Any(x => x.Words.Contains(Word(c))))]))
-            .Where(g => g.Commands.Count > 0)];
+        return [.. Menus.Select(m => new EncounterCommandGroup(m.Title, [.. all.Where(c => m.Words.Length > 0 ? m.Words.Contains(Word(c)) : !Menus.Any(x => x.Words.Contains(Word(c))))]) { Note = m.Title == Gear ? worn : null })
+            .Where(g => g.Commands.Count > 0 || g.Note is not null)];
     }
+
+    private static readonly LocalizedText MagicPoints = new("PM", "MP");
 
     /// <summary>Nobody sees a monster's HP: only how hurt it looks.</summary>
     private static LocalizedText Condition(Fighter monster) => (monster.HitPoints * 4 / Math.Max(1, monster.MaxHitPoints)) switch
@@ -86,7 +92,8 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
         _ => new("près de tomber", "about to fall"),
     };
 
-    private LocalizedText StateOf(Fighter fighter) => LocalizedText.Create(l =>
+    /// <param name="rows">Says the row held; not needed where it is seen.</param>
+    private LocalizedText StateOf(Fighter fighter, bool rows = true) => LocalizedText.Create(l =>
     {
         var parts = new List<string>();
         if (fighter.Dead)
@@ -97,7 +104,9 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
             return l.Pick($"à terre ({fighter.Successes}✓ {fighter.Failures}✗)", $"down ({fighter.Successes}✓ {fighter.Failures}✗)");
         if (fighter.Reserve)
             return l.Pick("en réserve", "in reserve");
-        if (fight.Formation)
+        if (!rows)
+            parts.AddRange(fighter.IsFoe ? [Condition(fighter)[l]] : []);
+        else if (fight.Formation)
             parts.Add(fighter.Back ? l.Pick("arrière", "back row") : l.Pick("avant", "front row"));
         else if (!fighter.IsMonster && (!fighter.IsFoe || fight.State.Fighters.Any(f => f.IsFoe && f.Back)))
             parts.Add(fight.InFront(fighter) ? l.Pick("avant", "front row") : l.Pick("arrière", "back row"));
@@ -125,9 +134,15 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
         get
         {
             bool heroTurn = fight.AwaitsHero;
+            var upcoming = fight.Formation ? fight.Upcoming.ToList() : [];
             var title = LocalizedText.Create(l => $"Round {fight.Round}" + (!heroTurn ? "" : fight.Formation ? l.Pick($" — au tour de {fight.Actor.Name[l]}", $" — {fight.Actor.Name[l]}'s turn") : l.Pick(" — à vous de jouer", " — your turn")));
-            var participants = fight.State.Fighters.Where(f => !f.Fled && !(fight.Formation && f is { IsMonster: true, Dead: true })).Select(f => new EncounterParticipant(f.Name, !f.IsFoe, f.HitPoints, f.MaxHitPoints, StateOf(f),
-                heroTurn && f == fight.Actor, !f.Stands, !fight.Formation ? EncounterRow.None : f.Reserve ? EncounterRow.Reserve : f.Back ? EncounterRow.Back : EncounterRow.Front)).ToList();
+            var participants = fight.State.Fighters.Where(f => !f.Fled && !(fight.Formation && f is { IsMonster: true, Dead: true })).Select(f => new EncounterParticipant(f.Name, !f.IsFoe, f.HitPoints, f.MaxHitPoints, StateOf(f, rows: !fight.Formation),
+                heroTurn && f == fight.Actor, !f.Stands, !fight.Formation ? EncounterRow.None : f.Reserve ? EncounterRow.Reserve : f.Back ? EncounterRow.Back : EncounterRow.Front)
+            {
+                Id = f.Id,
+                Turn = upcoming.IndexOf(f) is >= 0 and var turn ? turn : null,
+                Power = f.IsFoe || f.IsMonster ? null : new Gauge(MagicPoints, fight.StatsOf(f).MagicPoints, fight.StatsOf(f).MaxMagicPoints),
+            }).ToList();
             if (!heroTurn)
                 return new EncounterView(title, participants, [], []);
 
@@ -177,7 +192,7 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
                     foreach (var chant in chants)
                         commands.Add(new(ChantName("bolt", chant), $"bolt {i + 1} {ChantWords(chant)}", skills.Skill("bolt").Description, CommandColor.Purple));
                 if (commands.Count > 0)
-                    groups.Add(new(enemies[i].Name, commands));
+                    groups.Add(new(enemies[i].Name, [.. commands.Select(c => c with { Target = enemies[i].Id, Action = c.Label })]));
             }
 
             var others = new List<EncounterCommand>();
@@ -199,21 +214,30 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
             foreach (var member in fight.Members.Where(m => m is { Dead: false, Reserve: false }))
             {
                 var name = member.Name.French;
+                void Offer(LocalizedText action, string command, LocalizedText? hint, CommandColor color, LocalizedText? label = null) =>
+                    others.Add(new(label ?? LocalizedText.Create(l => $"{action[l]} → {name}"), command, hint, color) { Target = member.Id, Action = action });
                 if (Can("heal") && member.HitPoints < member.MaxHitPoints)
-                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("heal").Name[l]} → {name}"), $"heal {name}", skills.Skill("heal").Description, CommandColor.Green));
+                    Offer(skills.Skill("heal").Name, $"heal {name}", skills.Skill("heal").Description, CommandColor.Green);
                 foreach (var item in medicines.Where(i => (i.Hp is not null && member.HitPoints < member.MaxHitPoints) || (i.Cures && member.Poison > 0) || (i.Mp is not null && !member.IsMonster && fight.StatsOf(member) is var s && s.MagicPoints < s.MaxMagicPoints)))
-                    others.Add(new(LocalizedText.Create(l => $"{item.Name[l]} → {name} (× {stats.Sheet.Count(item.Id)})"), $"item {item.Id} {name}", null, CommandColor.Green));
+                    Offer(LocalizedText.Create(l => $"{item.Name[l]} (× {stats.Sheet.Count(item.Id)})"), $"item {item.Id} {name}", null, CommandColor.Green,
+                        LocalizedText.Create(l => $"{item.Name[l]} → {name} (× {stats.Sheet.Count(item.Id)})"));
                 if (Can("purification") && Fight.Afflicted(member))
-                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("purification").Name[l]} → {name}"), $"purify {name}", skills.Skill("purification").Description, CommandColor.Green));
+                    Offer(skills.Skill("purification").Name, $"purify {name}", skills.Skill("purification").Description, CommandColor.Green);
                 if (Can("plating") && member.Stands && !member.Plated)
-                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("plating").Name[l]} → {name}"), $"plating {name}", skills.Skill("plating").Description, CommandColor.Green));
+                    Offer(skills.Skill("plating").Name, $"plating {name}", skills.Skill("plating").Description, CommandColor.Green);
                 if (member != hero && member.Stands)
-                    others.Add(new(LocalizedText.Create(l => l.Pick($"Aider {name}", $"Help {name}")), $"help {name}", new("Sa prochaine attaque est favorable", "Their next attack is favorable"), CommandColor.Orange));
+                    Offer(new("Aider", "Help"), $"help {name}", new("Sa prochaine attaque est favorable", "Their next attack is favorable"), CommandColor.Orange, new($"Aider {name}", $"Help {name}"));
             }
+            foreach (var item in fight.EquipmentFor(hero))
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Équiper : {item.Name[l]}", $"Equip: {item.Name[l]}")), $"equip {item.Id}", LocalizedText.Create(l =>
+                    (stats.Sheet.Worn(item.BodySlot!) is { } held ? l.Pick($"À la place de : {held.Name[l]}. ", $"In place of: {held.Name[l]}. ") : "") + l.Pick("Déplacement : l'action reste", "A move: the action remains")), CommandColor.Yellow));
             others.Add(new(new("Se défendre", "Defend"), "defend", new("+3 en Esquive jusqu'au prochain tour", "+3 Evasion until the next turn"), CommandColor.Orange));
             if (fight.CannotMove(hero, !hero.Back) is not null)
                 foreach (var other in fight.SwapsFor(hero, !hero.Back))
-                    others.Add(new(LocalizedText.Create(l => l.Pick($"Échanger sa place avec {other.Name[l]}", $"Swap places with {other.Name[l]}")), $"{(hero.Back ? "front" : "back")} {other.Name.French}", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow));
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Échanger sa place avec {other.Name[l]}", $"Swap places with {other.Name[l]}")), $"{(hero.Back ? "front" : "back")} {other.Name.French}", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow)
+                    {
+                        Target = other.Id, Action = new("Échanger sa place", "Swap places"),
+                    });
             else if (hero.Back)
                 others.Add(new(new("Passer à l'avant", "Move to the front row"), "front", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow));
             else if (fight.Members.Count(m => m.Stands) > 1)
@@ -228,7 +252,7 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
             if (fight.Formation && hero != fight.Hero)
                 others.Add(new(new("Suivre sa tactique tout le combat", "Follow their tactics for the whole fight"), "delegate"));
             foreach (var member in fight.Members.Where(m => m is { Delegated: true, Dead: false, Reserve: false }))
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Reprendre en main {member.Name[l]}", $"Take back {member.Name[l]}")), $"resume {member.Name.French}"));
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Reprendre en main {member.Name[l]}", $"Take back {member.Name[l]}")), $"resume {member.Name.French}") { Target = member.Id, Action = new("Reprendre en main", "Take back") });
             if (hero == fight.Hero && stats.Sheet.Isekai)
                 others.Add(new(new("Remise à zéro (voir)", "Character Reset (see)"), "reset", new("Ses points bonus et comment les redistribuer ; la remise elle-même prend l'action", "Their bonus points and how to distribute them again; the reset itself takes the action")));
             if (hero.Double == DoubleChant.SecondSpell)
@@ -239,16 +263,21 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
                 others = [.. others.Where(Offered)];
             }
             if (fight.Formation)
-                groups = ByMenu(groups, others);
+                groups = ByMenu(groups, others, LocalizedText.Create(l => stats.Sheet.Equipped.Count == 0 ? l.Pick("Rien d'équipé.", "Nothing equipped.")
+                    : string.Join(" · ", Slots.All.Where(s => stats.Sheet.Worn(s.Id) is not null).Select(s => $"{s.Name[l]}{l.Pick(" : ", ": ")}{stats.Sheet.Worn(s.Id)!.Name[l]}"))));
             else
                 groups.Add(new(new("Autres actions", "Other actions"), others));
 
+var walls = fight.State.Walls.Select(w => new SheetEntry(skills.Skill("wall").Name, Terms.Name(w.Element)));
             return new EncounterView(title, participants,
             [
-                new(new("PM", "MP"), LocalizedText.Invariant($"{stats.MagicPoints}/{stats.MaxMagicPoints}")),
-                .. fight.State.Walls.Select(w => new SheetEntry(skills.Skill("wall").Name, Terms.Name(w.Element))),
-                new(new("Rangée", "Row"), fight.InFront(hero) ? new("avant", "front") : new("arrière", "back")),
-                .. fight.Formation ? [new SheetEntry(new("Ordre", "Order"), LocalizedText.Create(Order))] : Array.Empty<SheetEntry>(),
+                // In formation, everyone's MP and row are seen with their portrait.
+                .. fight.Formation ? [] : new SheetEntry[]
+                {
+                    new(MagicPoints, LocalizedText.Invariant($"{stats.MagicPoints}/{stats.MaxMagicPoints}")),
+                    new(new("Rangée", "Row"), fight.InFront(hero) ? new("avant", "front") : new("arrière", "back")),
+                },
+                .. walls,
             ], groups, Menus: fight.Formation);
         }
     }

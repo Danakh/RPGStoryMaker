@@ -112,8 +112,13 @@ public sealed partial class GameHost
         ReadGameAsync(systemId, id, (engine, _) =>
         {
             var store = PortraitsOf(systemId);
-            return new GamePortraitsDto(store.Read(PortraitStore.GameHero(engine.Session.Id)) is not null,
-                [.. store.GameNpcs(engine.Session.Id).Order(StringComparer.Ordinal)], CanDrawPortraits);
+            bool hero = store.Read(PortraitStore.GameHero(engine.Session.Id)) is not null;
+            IReadOnlyList<string> npcs = [.. store.GameNpcs(engine.Session.Id).Order(StringComparer.Ordinal)];
+            return new GamePortraitsDto(hero, npcs, CanDrawPortraits,
+            [
+                .. hero ? [new PortraitOwnerDto(engine.Character.Name, null)] : Array.Empty<PortraitOwnerDto>(),
+                .. engine.Session.World.Npcs.Where(n => npcs.Contains(n.Id)).Select(n => new PortraitOwnerDto(n.Name, n.Id)),
+            ]);
         });
 
     /// <summary>The hero's portrait in a game (<paramref name="npc"/> null) or an NPC's; null: none.</summary>

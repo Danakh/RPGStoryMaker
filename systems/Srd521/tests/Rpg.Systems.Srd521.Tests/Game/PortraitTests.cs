@@ -138,6 +138,7 @@ public class PortraitTests
         Assert.True(portraits.Hero);
         Assert.True(portraits.CanDraw);
         Assert.Empty(portraits.Npcs);
+        Assert.Equal([new PortraitOwnerDto(created.Name, null)], portraits.Owners);
         Assert.Equal(portrait.Data, (await Read<PortraitDto>(await client.GetAsync($"{games}/{game.Id}/portrait"))).Data);
         Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync($"{games}/{game.Id}/portrait?npc=nobody")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{games}/{game.Id}/portrait", new PortraitRequest("nobody"))).StatusCode);

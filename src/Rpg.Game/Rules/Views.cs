@@ -46,7 +46,15 @@ public sealed record CharacterView(LocalizedText Subtitle, IReadOnlyList<Gauge> 
 /// <param name="IsDown">Dead or out of the fight.</param>
 /// <param name="Row">The place held in a fight in formation: with it, interfaces draw the two sides face to face instead of a list.</param>
 public sealed record EncounterParticipant(LocalizedText Name, bool IsPlayer, int HitPoints, int MaxHitPoints, LocalizedText State, bool IsActive, bool IsDown,
-    EncounterRow Row = EncounterRow.None);
+    EncounterRow Row = EncounterRow.None)
+{
+    /// <summary>What <see cref="EncounterCommand.Target"/> calls them; null: no command names them.</summary>
+    public string? Id { get; init; }
+    /// <summary>Place among those who still act this round, 0 for whoever acts now; null: not told, or they have already acted.</summary>
+    public int? Turn { get; init; }
+    /// <summary>What they spend besides their hit points (MP); null: nothing, or not told.</summary>
+    public Gauge? Power { get; init; }
+}
 
 /// <summary>Place of a participant in a formation; <see cref="Reserve"/>: waiting for a free place, out of play.</summary>
 public enum EncounterRow { None, Front, Back, Reserve }
@@ -63,6 +71,12 @@ public sealed record EncounterCommand(LocalizedText Label, string Command, Local
 {
     /// <summary>On a map, the area it lays: interfaces have the player aim it at a square, showing what it covers, and send the command followed by the square.</summary>
     public EncounterArea? Area { get; init; }
+    /// <summary>
+    /// The participant it is aimed at (<see cref="EncounterParticipant.Id"/>), <see cref="Action"/> being what is done to them, without
+    /// their name: interfaces may have the player choose the action, then the target. Null: aimed at nobody.
+    /// </summary>
+    public string? Target { get; init; }
+    public LocalizedText? Action { get; init; }
 }
 
 /// <summary>An area to aim on the map, in squares; which squares it can be aimed at and covers is <c>Rpg.Tactics</c>' to say (<c>GridAims</c>, <c>GridAreas</c>).</summary>
@@ -77,7 +91,11 @@ public sealed record EncounterCommand(LocalizedText Label, string Command, Local
 public sealed record EncounterArea(string Shape, int Size, int Width, bool FromSelf, int Range, string Cell, int Side, IReadOnlyList<string> Untouched, int Spared);
 
 /// <param name="Token">On a map, the token these commands are about (<see cref="EncounterToken.Id"/>): shown when it is chosen.</param>
-public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands, string? Token = null);
+public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands, string? Token = null)
+{
+    /// <summary>What to know before choosing (what is worn now); a group with one is shown even without commands.</summary>
+    public LocalizedText? Note { get; init; }
+}
 
 /// <summary>A fight on a map. A square is written "e5": the column's letters, then the row from the top.</summary>
 /// <param name="Rows">The ground, a character per square: <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door, <c>=</c> locked door, <c>v</c> pit.</param>

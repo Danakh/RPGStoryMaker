@@ -325,15 +325,20 @@ public sealed record CharacterSheet
         return sheet.Worn(Slots.Body) is { } armor && !CanWear(armor) ? sheet with { Equipped = sheet.Without(e => e.Key == Slots.Body) } : sheet;
     }
 
+    /// <summary>Why this character cannot put an item on; null when they can.</summary>
+    public LocalizedText? CannotEquip(ItemDefinition item) =>
+        item.BodySlot is null ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} : cela ne se porte pas.", $"{item.Name[l]}: this cannot be worn."))
+        : Items.GetValueOrDefault(item.Id) == 0 ? LocalizedText.Create(l => l.Pick($"Vous n'avez pas : {item.Name[l]}.", $"You do not have: {item.Name[l]}."))
+        : CanWear(item) ? null
+        : item.Tower ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} : seul un Chevalier-dragon peut le porter.", $"{item.Name[l]}: only a Dragon Knight can carry it."))
+        : LocalizedText.Create(l => l.Pick($"{item.Name[l]} : trop lourd pour la classe {Job.Name[l]}.", $"{item.Name[l]}: too heavy for the {Job.Name[l]} job."));
+
     /// <summary>Puts an item on; what the other hand can no longer hold is taken off.</summary>
     public CharacterSheet Equip(ItemDefinition item)
     {
-        var slot = item.BodySlot ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : cela ne se porte pas.", $"{item.Name[l]}: this cannot be worn.")));
-        if (Items.GetValueOrDefault(item.Id) == 0)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Vous n'avez pas : {item.Name[l]}.", $"You do not have: {item.Name[l]}.")));
-        if (!CanWear(item))
-            throw new LocalizedException(item.Tower ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} : seul un Chevalier-dragon peut le porter.", $"{item.Name[l]}: only a Dragon Knight can carry it."))
-                : LocalizedText.Create(l => l.Pick($"{item.Name[l]} : trop lourd pour la classe {Job.Name[l]}.", $"{item.Name[l]}: too heavy for the {Job.Name[l]} job.")));
+        if (CannotEquip(item) is { } reason)
+            throw new LocalizedException(reason);
+        var slot = item.BodySlot!;
         if (GripsDouble && item is { Kind: ItemKind.Weapon, TwoHanded: true } && Weapon is { TwoHanded: true } && Items[item.Id] > CountWorn(item.Id))
             slot = Slots.OffHand;
         var worn = this with { Equipped = new Dictionary<string, string>(Equipped) { [slot] = item.Id } };
