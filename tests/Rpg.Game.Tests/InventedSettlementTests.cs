@@ -34,10 +34,13 @@ public class InventedSettlementTests
         Assert.Null(world.CurrentLocation.ParentId);
     }
 
-    [Fact]
-    public void OutsideAnySettlement_NothingIsAdded_AndAKnownPlaceMayStillLearnItsOwn()
+    [Theory]
+    [InlineData("")]
+    [InlineData("outside")]
+    [InlineData("Hors localité")]
+    public void OutsideAnySettlement_NothingIsAdded_AndAKnownPlaceMayStillLearnItsOwn(string outside)
     {
-        var world = Go(new WorldState(), "The Old Wood", "Oaks.", "");
+        var world = Go(new WorldState(), "The Old Wood", "Oaks.", outside);
         Assert.Null(Here(world));
         Assert.Single(world.Locations);
         Go(world, "Ashford", "A market town.", "");

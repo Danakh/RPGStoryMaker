@@ -23,7 +23,7 @@ public static class OpeningConditions
     /// <summary>"Not stated": the engine keeps its hour.</summary>
     public static LocalizedText Unstated { get; } = new("non précisé", "not stated");
 
-    /// <summary>The moments offered, in the order of the day; dawn and nightfall fall in the twilight (dim light outdoors).</summary>
+    /// <summary>The moments offered, in the order of the day; dawn, dusk and nightfall fall in the twilight (dim light outdoors).</summary>
     public static IReadOnlyList<Moment> Moments { get; } =
     [
         new(new("aube", "dawn"), 5 * 60 + 30),
@@ -31,6 +31,8 @@ public static class OpeningConditions
         new(new("midi", "noon"), 12 * 60),
         new(new("après-midi", "afternoon"), 14 * 60),
         new(new("fin d'après-midi", "late afternoon"), 17 * 60),
+        // Not offered at first: a story opening "at dusk" was given the closest word, "dawn" (Qwen4, 2026-12-29).
+        new(new("crépuscule", "dusk"), 19 * 60 + 30),
         new(new("tombée de la nuit", "nightfall"), 20 * 60),
         new(new("soir", "evening"), 21 * 60 + 30),
         new(new("nuit", "night"), 23 * 60),

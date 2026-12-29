@@ -117,13 +117,17 @@ public static class WorldActions
     /// </summary>
     public const string SettlementParameter = "settlement";
 
+    /// <summary>The value of <see cref="SettlementParameter"/> for a place in the wilds: said in words, an empty text also being what a model answers for a town it has not named.</summary>
+    private static readonly LocalizedText NoSettlement = new("hors localité", "outside");
+
     /// <summary>
     /// Makes <paramref name="place"/> the settlement the action names, or puts it inside: a known one, else a new one. The content's
     /// places, and those already inside something, stay as they are.
     /// </summary>
     private static void Settle(GmAction action, Location place, WorldState world)
     {
-        if (action.GetText(SettlementParameter) is not { } name || place.SourceId is not null || place.Kind == Settings.LocationKind.Settlement)
+        if (action.GetText(SettlementParameter) is not { } name || WorldState.SameName(name, NoSettlement.French) || WorldState.SameName(name, NoSettlement.English)
+            || place.SourceId is not null || place.Kind == Settings.LocationKind.Settlement)
             return;
         if (WorldState.SameName(name, place.Name))
         {
@@ -203,8 +207,8 @@ public static class WorldActions
         GmActionParameter[] settlement = !settlements ? [] :
         [
             new(SettlementParameter, GmSchema.String(), new(
-                "nom de la localité (ville, village, hameau) où se trouve le lieu, ou son propre nom s'il en est une ; \"\" : hors de toute localité",
-                "name of the settlement (town, village, hamlet) the place is in, or its own name if it is one; \"\": outside any settlement")),
+                $"nom propre de la localité (ville, village, hameau) où se trouve le lieu, ou son propre nom s'il en est une ; elle n'a pas encore de nom : invente-le ; « {NoSettlement.French} » : en pleine nature, loin de tout",
+                $"proper name of the settlement (city, village, hamlet) the place is in, or its own name if it is one; it has no name yet: invent one; \"{NoSettlement.English}\": in the wilds, far from any")),
         ];
         GmActionParameter[] terrain = terrains is { Count: > 0 }
             ?

@@ -460,6 +460,9 @@ public abstract class RuleSystemContract
         Assert.Equal("The Red Cock", session.World.CurrentLocation!.Name);
         Assert.NotEmpty(engine.QuestOffers);
         Assert.All(engine.QuestOffers, q => Assert.Contains("Dawnvale", q.Summary.English + q.Hook.English + q.Background.English));
+        // Whoever asks is described with the offer: the GM would otherwise make up who they are.
+        var reminder = QuestPrompts.Reminder(Language.English, "Dawnvale", engine.QuestOffers);
+        Assert.All(engine.QuestOffers, q => Assert.Contains(q.Npcs, n => reminder.Contains($"({n.Name.English}: {n.Description.English})")));
     }
 
     /// <summary>The adventure the game was created for is over: the player is free, with quests where they are.</summary>

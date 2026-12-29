@@ -26,16 +26,22 @@ public static class QuestPrompts
 
     /// <summary>
     /// The quests offered here, as briefs: what may be said of them, and how the "scene" field takes one. A frame's summary names who
-    /// asks and what they pay; a written quest says it in its hook.
+    /// asks and what they pay, their description comes with it (a judge only named became a shopkeeper in the GM's mouth, 2026-12-29); a
+    /// written quest says it in its hook.
     /// </summary>
     public static string Reminder(Language l, string settlement, IReadOnlyList<Adventure> quests)
     {
-        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l]))
+        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l] + Giver(q, l)))
             .Select(q => l.Pick($"« {q.Title} » : {q.Brief}", $"\"{q.Title}\": {q.Brief}")));
         return l.Pick(
             $"Partie libre, à {settlement}. Quêtes déjà écrites, à proposer ici : {list} Quand le joueur cherche du travail ou l'aventure, ou quand la scène s'y prête, fais-en proposer une par la personne nommée, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début ; n'invente aucune autre quête. « scene » = « {FreeLabel[l]} » tant que le joueur n'a rien accepté ; le titre de la quête dès qu'il l'accepte : le moteur la commence alors et te donne la suite.",
             $"Free play, in {settlement}. Quests already written, to be offered here: {list} When the player looks for work or adventure, or when the scene lends itself to it, have the person named offer one, with this exact place, objective and reward, without playing its beginning; invent no other quest. \"scene\" = \"{FreeLabel[l]}\" while the player has accepted nothing; the quest's title as soon as they accept it: the engine then starts it and gives you what follows.");
     }
+
+    /// <summary>Who asks, the first person the summary names; empty for someone the game already knows.</summary>
+    private static string Giver(Adventure quest, Language l) =>
+        quest.Npcs.Select(n => (Npc: n, At: quest.Summary[l].IndexOf(n.Name[l], StringComparison.Ordinal))).Where(n => n.At >= 0).OrderBy(n => n.At).Select(n => n.Npc).FirstOrDefault() is { } giver
+            ? l.Pick($" ({giver.Name[l]} : {giver.Description[l]})", $" ({giver.Name[l]}: {giver.Description[l]})") : "";
 
     /// <summary>
     /// For the message that starts an accepted quest: its reward is only promised. A giver "with the coins on the table" had the GM
