@@ -28,6 +28,9 @@ public interface IRuleSystem
     /// <summary>License statement that must be displayed wherever the system's content is used; empty when it is under Soroto's own license.</summary>
     LocalizedText Attribution { get; }
 
+    /// <summary>What a player should know of the system's themes before choosing it (shown as a warning sign beside its name); empty: nothing.</summary>
+    LocalizedText ContentWarning => LocalizedText.Empty;
+
     IReadOnlyList<ReferenceDocument> Documents { get; }
 
     /// <summary>Loads and validates the system's content. Throws if the content is invalid; called once at startup.</summary>

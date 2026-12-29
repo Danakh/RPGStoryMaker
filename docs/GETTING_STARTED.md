@@ -48,7 +48,7 @@ The same image model can illustrate the stories of the **Tools** page (**Stories
 
 **Creating an open campaign.** In the **Library**, "Open campaign, step by step" builds a campaign in a world of your choice: a town to live in, quests to pick, factions that move without you and a great goal far ahead. For each of the six steps, choose one of the author model's ideas, leave it to the model, or write it yourself in a form. What the model writes stays hidden, since you are going to play it. The draft is kept between two sessions.
 
-**Trying a fight.** The **Tools** page, **Fight** tab, plays a fight outside any game, without an AI model. Take the party of one of your games, add characters of the library, choose monsters of the glossary and how many, then "Start the fight". With the SRD the fight is on a grid (or ordinary); with LIH99 (in the Soroto on your computer) it is in JRPG formation. The fighters are copies: your games and characters do not change.
+**Trying a fight.** The **Tools** page, **Fight** tab, plays a fight outside any game, without an AI model. Take the party of one of your games, add characters of the library, choose monsters of the glossary and how many, then "Start the fight". With the SRD the fight is on a grid (or ordinary); with LIH99 it is in JRPG formation. The fighters are copies: your games and characters do not change.
 
 ## 3. Or: Soroto on your computer
 
@@ -183,7 +183,7 @@ Le même modèle d'image peut illustrer les histoires de la page **Outils** (ong
 
 **Créer une campagne ouverte.** Dans la **Bibliothèque**, « Campagne ouverte, étape par étape » construit une campagne dans le monde de votre choix : une ville où vivre, des quêtes à choisir, des factions qui avancent sans vous et un grand but au loin. Pour chacune des six étapes, choisissez une idée du modèle auteur, laissez-le faire, ou écrivez-la vous-même dans un formulaire. Ce que le modèle écrit reste caché, puisque c’est vous qui allez y jouer. Le brouillon est gardé d’une séance à l’autre.
 
-**Essayer un combat.** La page **Outils**, onglet **Combat**, joue un combat hors de toute partie, sans modèle d'IA. Reprenez le groupe d'une de vos parties, ajoutez des personnages de la bibliothèque, choisissez des monstres du glossaire et leur nombre, puis « Lancer le combat ». Avec le SRD, le combat est sur une grille (ou ordinaire) ; avec LIH99 (dans le Soroto installé sur votre ordinateur), il est en formation JRPG. Les combattants sont des copies : vos parties et vos personnages ne changent pas.
+**Essayer un combat.** La page **Outils**, onglet **Combat**, joue un combat hors de toute partie, sans modèle d'IA. Reprenez le groupe d'une de vos parties, ajoutez des personnages de la bibliothèque, choisissez des monstres du glossaire et leur nombre, puis « Lancer le combat ». Avec le SRD, le combat est sur une grille (ou ordinaire) ; avec LIH99, il est en formation JRPG. Les combattants sont des copies : vos parties et vos personnages ne changent pas.
 
 ### 3. Ou : Soroto sur votre ordinateur
 

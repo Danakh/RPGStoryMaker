@@ -17,5 +17,6 @@ public static class ApiViews
             s.Attribution[language],
             s == systems.Default,
             [.. s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path))],
-            rules.FirstOrDefault(r => r.SystemId == s.Id)?.StartsWithCompanions ?? true))];
+            rules.FirstOrDefault(r => r.SystemId == s.Id)?.StartsWithCompanions ?? true,
+            s.ContentWarning[language]))];
 }

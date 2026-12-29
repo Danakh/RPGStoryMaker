@@ -32,7 +32,9 @@ jobs:
           tag=$(git describe --tags --abbrev=0)
           echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
       - name: Tests of the page
-        run: dotnet test systems/Srd521/tests/Rpg.Systems.Srd521.Tests -c Release --filter "FullyQualifiedName~DemoTests"
+        run: |
+          dotnet test systems/Srd521/tests/Rpg.Systems.Srd521.Tests -c Release --filter "FullyQualifiedName~DemoTests"
+          dotnet test systems/Lih99/tests/Rpg.Systems.Lih99.Tests -c Release --filter "FullyQualifiedName~WebInterfaceTests"
       - name: Publish
         run: dotnet publish src/Rpg.Web.Demo/Rpg.Web.Demo.csproj -c Release -p:Version=$VERSION -o out
       - name: Prepare for GitHub Pages

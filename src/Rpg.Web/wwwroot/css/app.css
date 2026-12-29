@@ -236,6 +236,25 @@ body {
         color: var(--ink);
     }
 
+/* The system's choice and, for a system with harsh themes, a warning sign whose text unfolds under it. */
+.system-choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+    .system-choice .info-tip-text {
+        max-width: min(24rem, calc(100vw - 3rem));
+    }
+
+.info-tip.warning, .info-tip.warning:hover, .info-tip.warning:focus {
+    border-color: #e3c27a;
+    background: #fff3d6;
+    color: #5c3b00;
+}
+
 .app-version {
     color: white;
     opacity: 0.6;

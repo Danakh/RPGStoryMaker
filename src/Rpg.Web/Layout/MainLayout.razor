@@ -31,6 +31,7 @@
     </nav>
     @if (Session.SignedIn && Systems.All.Count > 1)
     {
+        <span class="system-choice tip-host">
         <select class="system-switch" value="@Systems.Id" @onchange="ChooseSystemAsync"
                 title="@L.T("Système de règles", "Rule system")" aria-label="@L.T("Système de règles", "Rule system")">
             @foreach (var system in Systems.All)
@@ -38,6 +39,8 @@
                 <option value="@system.Id">@system.Name</option>
             }
         </select>
+        <InfoTip Subject="@L.T("Avertissement", "Content warning")" Text="@Systems.Current?.ContentWarning" Warning="true" />
+        </span>
     }
     <span class="language-switch">
         @if (Session.SignedIn && Session.Current!.Local is false && !Features.Demo)

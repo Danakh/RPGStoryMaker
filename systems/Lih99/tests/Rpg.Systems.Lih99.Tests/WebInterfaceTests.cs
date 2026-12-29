@@ -38,6 +38,19 @@ public class WebInterfaceTests
         Assert.NotEmpty(await client.GetFromJsonAsync<List<AdventureSummaryDto>>($"{api}/adventures") ?? []);
     }
 
+    [Theory]
+    [InlineData("fr", "esclavage")]
+    [InlineData("en", "slavery")]
+    public async Task TheSystem_WarnsOfItsThemes(string language, string theme)
+    {
+        var backend = new DemoBackend([Lih99GameRules.Instance], new RuleSystemRegistry().Register(Lih99System.Instance));
+        using var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/") };
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+        var system = Assert.Single((await client.GetFromJsonAsync<List<RuleSystemDto>>("api/systems"))!);
+        Assert.Contains(theme, system.ContentWarning);
+        Assert.DoesNotContain(" | ", system.ContentWarning);
+    }
+
     [Fact]
     public async Task ACharacter_IsCreatedAgainFromOtherChoices_UnderItsId()
     {

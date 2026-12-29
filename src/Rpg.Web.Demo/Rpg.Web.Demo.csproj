@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Rpg.Web\Rpg.Web.csproj" />
     <ProjectReference Include="..\Rpg.Hosting\Rpg.Hosting.csproj" />
     <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521\Rpg.Systems.Srd521.csproj" />
+    <ProjectReference Include="..\..\systems\Lih99\src\Rpg.Systems.Lih99\Rpg.Systems.Lih99.csproj" />
   </ItemGroup>
 
 </Project>

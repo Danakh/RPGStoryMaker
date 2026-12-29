@@ -30,7 +30,7 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 | Area | State |
 |---|---|
 | SRD 5.2.1 | Levels 1 to 20 of the 12 classes, every species, spell, monster and magic item; a party of up to four with followers and mounts; hazards, travel, crafting, trade, resurrection. What is missing or simplified: [COVERAGE.md](../systems/Srd521/docs/COVERAGE.md) |
-| LIH99 | Rules v0.2 played by the engine, one country, five labyrinths, scenarios of levels 5 to 16, an open campaign with an end, six generic quests. In the CLI, the server and the downloaded Soroto; not in the page yet |
+| LIH99 | Rules v0.2 played by the engine, one country, five labyrinths, scenarios of levels 5 to 16, an open campaign with an end, six generic quests. In every application, the page included from the next release |
 | Content | One world of four regions, four campaigns (levels 1 to 20) and an open world (levels 1 to 5, a guild's quests, events that bring a hero alone a first companion); content written by a chatbot, an MCP client, an author model or a form, shared as packages |
 | GM | Constrained JSON answer, planned checks, fights and rewards, safety nets, two qualities of instructions, a scene that drags moved forward, detour scenes by the author model, a model for the key moments, evaluation bench and judge |
 | Memory | Structured world, scenes and chapters condensed, chronicle of each world across games, journal of the player, map of each world to travel from, world MCP server |
@@ -96,7 +96,7 @@ Everything here must work without an account: in the page, in the downloaded Sor
 - [ ] **Models on another machine of the network**: the page is served over HTTPS, so it cannot call an `http://` server other than `localhost`; say so on the LLM page, with the ways around it (the downloaded Soroto, a tunnel)
 - [ ] **Content editor**: suggestions inside lists of plain ids (a campaign's `adventures`, a world's `known`, an NPC's `factions`), the catalog's items (shops, rewards), the recruits' classes; an unknown id said on the spot
 - [ ] **Generated content**: dungeons, SRD random tables (encounters, loot, NPCs, names)
-- [ ] **LIH99**: the playtests left and what they leave open ([OPEN_QUESTIONS.md](../systems/Lih99/docs/OPEN_QUESTIONS.md)), then the page; French version of the rules once they are stable
+- [ ] **LIH99**: the playtests left and what they leave open ([OPEN_QUESTIONS.md](../systems/Lih99/docs/OPEN_QUESTIONS.md)), first of all a whole game with the recommended local model, fights in formation included, before the next release; French version of the rules once they are stable
 - [ ] Later: converting a world from one rule system to another
 
 ### Milestone 4 — Tactical combat on a map
