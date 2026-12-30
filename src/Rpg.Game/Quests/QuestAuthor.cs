@@ -20,8 +20,9 @@ namespace Rpg.Game.Quests;
 /// <param name="Here">Id of the place where the character is.</param>
 /// <param name="Wish">The goal the player typed for their character, or what they want changed in <paramref name="Earlier"/>; for a quest someone gives, the player's last words; null: the latest exchanges say it.</param>
 /// <param name="Earlier">The brief of their goal they read already.</param>
+/// <param name="Told">What the GM just told the player: someone elsewhere whom it names may ask, since the story sends the player to them.</param>
 public sealed record QuestAuthorRequest(string Id, ResolvedSetting Setting, WorldState World, string Material, IReadOnlyList<string> Party, IReadOnlyList<string> Known, IReadOnlyList<string> Busy,
-    string Here, IReadOnlyList<int> Levels, ulong Seed, Language Language, string? Wish = null, QuestBrief? Earlier = null);
+    string Here, IReadOnlyList<int> Levels, ulong Seed, Language Language, string? Wish = null, QuestBrief? Earlier = null, string? Told = null);
 
 /// <param name="Quest">The quest; null: none, for the reasons in <paramref name="Errors"/>.</param>
 /// <param name="Personal">No quest because nobody would ask for it: what the player is after is a goal of their character's own (<see cref="QuestAuthor.GoalAsync"/>).</param>
@@ -38,7 +39,7 @@ public static class QuestAuthor
 {
     public const int DefaultMaxCorrections = 2;
 
-    private const int LongestTitle = 80, LongestBriefText = 1000, LongestPlanText = 2000;
+    private const int LongestTitle = 80, LongestBriefText = 1000, LongestPlanText = 3000;
 
     /// <summary>What an attempt, a foe or a way of the final choice is called: "a few words", where Qwen4 writes a sentence or two. 160 had a whole quest written again for 37 too many (2026-12-29).</summary>
     private const int LongestPlanLabel = 400;
@@ -115,7 +116,6 @@ public static class QuestAuthor
             errors.Add(l.Pick($"giver : {giver} est dans le groupe du joueur, choisis quelqu'un d'autre", $"giver: {giver} is in the player's party, choose someone else"));
         if (request.Busy.Any(b => WorldState.SameName(b, giver)))
             errors.Add(l.Pick($"giver : {giver} a déjà sa part dans une autre quête, choisis quelqu'un d'autre", $"giver: {giver} already has a part in another quest, choose someone else"));
-        var here = request.World.LocationById(request.Here);
         var (giverId, giverPlace) = ((string?)null, request.Here);
         if (request.World.FindNpc(giver) is { } known)
         {
@@ -123,7 +123,7 @@ public static class QuestAuthor
                 errors.Add(l.Pick($"giver : {known.Name} ne peut pas demander cela (mort, disparu ou compagnon du joueur)", $"giver: {known.Name} cannot ask for it (dead, gone or the player's companion)"));
             else if (!known.Following && request.World.LocationById(known.LocationId) is { } at)
             {
-                if (at.Id != request.Here && (QuestFiller.SettlementOf(request.World, at) is not { } home || home.Id != QuestFiller.SettlementOf(request.World, here)?.Id))
+                if (TooFar(request, known))
                     errors.Add(l.Pick($"giver : {known.Name} est ailleurs ({at.Name}) ; quelqu'un d'ici, ou une personne nouvelle", $"giver: {known.Name} is elsewhere ({at.Name}); someone from here, or a new person"));
                 giverPlace = at.Id;
             }
@@ -138,6 +138,12 @@ public static class QuestAuthor
         var (quest, invalid) = Make(request, brief, TailoredQuest.Outline(brief, l), rules);
         return quest is null ? (null, null, invalid) : (brief, quest, []);
     }
+
+    /// <summary>Whether someone the world knows is elsewhere, in another settlement, without the story having just sent the player to them.</summary>
+    private static bool TooFar(QuestAuthorRequest request, Npc person) =>
+        !person.Following && request.World.LocationById(person.LocationId) is { } at && at.Id != request.Here
+        && (QuestFiller.SettlementOf(request.World, at) is not { } home || home.Id != QuestFiller.SettlementOf(request.World, request.World.LocationById(request.Here))?.Id)
+        && !TextKeys.Normalize(request.Told ?? "").Contains(TextKeys.Normalize(person.Name), StringComparison.Ordinal);
 
     private static (Adventure? Quest, IReadOnlyList<string> Errors) Make(QuestAuthorRequest request, QuestBrief brief, QuestPlan plan, IGameRules rules)
     {
@@ -194,6 +200,9 @@ public static class QuestAuthor
             sb.AppendLine(l.Pick($"Quêtes déjà proposées ou jouées, aucune ne convient : {string.Join(" ; ", request.Known)}.", $"Quests already offered or played, none suits: {string.Join("; ", request.Known)}."));
         if (request.Busy.Count > 0)
             sb.AppendLine(l.Pick($"Personnes déjà prises par ces quêtes, à ne pas choisir : {string.Join(", ", request.Busy)}.", $"People already taken by those quests, not to be chosen: {string.Join(", ", request.Busy)}."));
+        // Said before it answers: told so only afterwards, Qwen4 35B chose the same innkeeper of another town three times (2026-12-30).
+        if (request.World.Npcs.Where(n => n is { Status: NpcStatus.Alive, Companion: false } && TooFar(request, n)).Select(n => n.Name).ToList() is { Count: > 0 } far)
+            sb.AppendLine(l.Pick($"Personnes qui sont ailleurs, trop loin pour demander quoi que ce soit ici : {string.Join(", ", far)}.", $"People who are elsewhere, too far away to ask for anything here: {string.Join(", ", far)}."));
         // Quoted apart from the exchanges: Qwen4 35B wrote a parcel to deliver for a player who asked for a stolen heirloom to take back (2026-12-30).
         if (request.Wish is { } wish)
             sb.AppendLine(l.Pick($"Les derniers mots du joueur : « {wish} »\nS'ils disent quelle quête il cherche, écris celle-là : la même chose à faire, au même genre d'endroit, de la façon qu'il dit.",
@@ -363,17 +372,18 @@ public static class QuestAuthor
             .Select(p => new PlanPerson(texts.Take($"people[{p.Index}].name", p.Item.Name, LongestTitle), texts.Take($"people[{p.Index}].description", p.Item.Description, LongestPlanText),
                 p.Item.Attitude ?? "", texts.TakeAny($"people[{p.Index}].secret", p.Item.Secret, LongestPlanText)))
             .DistinctBy(p => TextKeys.Normalize(p.Name)).ToList();
-        var opening = new PlanOpening(texts.Take("opening.title", read.Opening?.Title, LongestTitle), Goal("opening.goal", read.Opening?.Goal, TailoredQuest.Outline(brief, l).Opening.Goal),
-            texts.Take("opening.notes", read.Opening?.Notes, LongestPlanText), Checks("opening", read.Opening?.Checks), NotOfTheParty(read.Opening?.People));
+        var outline = TailoredQuest.Outline(brief, l);
+        var opening = new PlanOpening(Or("opening.title", read.Opening?.Title, outline.Opening.Title, LongestTitle), Or("opening.goal", read.Opening?.Goal, outline.Opening.Goal),
+            Or("opening.notes", read.Opening?.Notes, outline.Opening.Notes), Checks("opening", read.Opening?.Checks), NotOfTheParty(read.Opening?.People));
         var scenes = (read.Scenes ?? []).OfType<PlanScene>().Index().Select(s => Scene($"scenes[{s.Index}]", s.Item)).ToList();
         // Going back to whoever pays is the ending: written as a scene too, it was played twice, or was one of the tasks (Qwen4, 2026-12-30).
         if (brief.Goal is null && scenes.Count > TailoredQuest.LeastScenes && scenes[^1] is { Fight: null } back && back.People.Any(p => WorldState.SameName(p, brief.Giver))
             && scenes.SkipLast(1).Any(s => s.Place == brief.Place))
             scenes.RemoveAt(scenes.Count - 1);
         var question = texts.TakeAny("ending.question", read.Ending?.Question, LongestPlanText);
-        var ending = new PlanEnding(texts.Take("ending.title", read.Ending?.Title, LongestTitle), texts.Take("ending.notes", read.Ending?.Notes, LongestPlanText), question,
+        var ending = new PlanEnding(Or("ending.title", read.Ending?.Title, outline.Ending.Title, LongestTitle), Or("ending.notes", read.Ending?.Notes, outline.Ending.Notes), question,
             question.Length == 0 ? "" : texts.Take("ending.one", read.Ending?.One, LongestPlanLabel), question.Length == 0 ? "" : texts.Take("ending.two", read.Ending?.Two, LongestPlanLabel));
-        var plan = new QuestPlan(texts.Take("hook", read.Hook, LongestPlanText), texts.Take("background", read.Background, LongestPlanText), people, opening, scenes, ending,
+        var plan = new QuestPlan(Or("hook", read.Hook, outline.Hook), Or("background", read.Background, outline.Background), people, opening, scenes, ending,
             // Anything else is the order of the scenes: not worth writing the quest again.
             brief.Goal is null ? TailoredQuest.Courses.FirstOrDefault(c => string.Equals(c, read.Course?.Trim(), StringComparison.OrdinalIgnoreCase)) : null);
 
@@ -401,8 +411,9 @@ public static class QuestAuthor
         var (quest, invalid) = Make(request, brief, plan, rules);
         return (brief, quest, invalid);
 
-        // Left empty, it is not worth writing the quest again: the notes say what the scene is for.
-        string Goal(string at, string? goal, string otherwise) => texts.TakeAny(at, goal, LongestPlanText) is { Length: > 0 } given ? given : TailoredQuest.Clean(otherwise);
+        // Left empty, it is not worth writing the quest again: what the brief says does instead (a quest in French was refused three times
+        // for the notes of its two ends, and played without any of its scenes, 2026-12-30).
+        string Or(string at, string? text, string otherwise, int longest = LongestPlanText) => texts.TakeAny(at, text, longest) is { Length: > 0 } given ? given : TailoredQuest.Clean(otherwise);
 
         PlanScene Scene(string at, PlanScene scene)
         {
@@ -422,7 +433,7 @@ public static class QuestAuthor
                 fight = new PlanFight(texts.Take($"{at}.fight.who", fight.Who, LongestPlanLabel).TrimEnd('.', ' '), people.Any(p => WorldState.SameName(p.Name, fight.Leader ?? "")) ? fight.Leader! : "",
                     fight.Foe, fight.Followers ?? "", texts.Take($"{at}.fight.avoid", fight.Avoid, LongestPlanText));
             }
-            return new PlanScene(texts.Take($"{at}.title", scene.Title, LongestTitle), Goal($"{at}.goal", scene.Goal, scene.Title ?? ""), place,
+            return new PlanScene(texts.Take($"{at}.title", scene.Title, LongestTitle), Or($"{at}.goal", scene.Goal, scene.Title ?? ""), place,
                 known ? texts.TakeAny($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText) : texts.Take($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText),
                 texts.Take($"{at}.notes", scene.Notes, LongestPlanText), 
                 // An extra the list of people does not have ("a lookout") is in the notes, and not worth writing the quest again.
@@ -432,7 +443,9 @@ public static class QuestAuthor
 
         IReadOnlyList<string> NotOfTheParty(IReadOnlyList<string>? names) => [.. (names ?? []).OfType<string>().Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))];
 
-        IReadOnlyList<PlanCheck> Checks(string scene, IReadOnlyList<PlanCheck>? checks) => [.. (checks ?? []).OfType<PlanCheck>().Index().Select(c =>
+        IReadOnlyList<PlanCheck> Checks(string scene, IReadOnlyList<PlanCheck>? checks) => [.. (checks ?? []).OfType<PlanCheck>()
+            // Half written, a check is no loss: the GM asks for its own.
+            .Where(c => !string.IsNullOrWhiteSpace(c.Action) && !string.IsNullOrWhiteSpace(c.Success) && !string.IsNullOrWhiteSpace(c.Failure)).Index().Select(c =>
         {
             var at = $"{scene}.checks[{c.Index}]";
             if (!tailored.Skills.Any(s => Languages.All.Any(x => WorldState.SameName(s[x], c.Item.Skill ?? ""))))
@@ -560,7 +573,7 @@ public static class QuestAuthor
         """)}- "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
         - "hook" : la situation au moment où le {(personal ? "personnage se met en route" : "joueur accepte")}.
         - "opening" : la première scène, {(personal ? "là où est le personnage : la première piste, comment il la suit, à qui il peut parler, et par où commencer. \"people\" : les noms des personnes présentes, ou []." : "avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.")}
-        - "scenes" : deux à quatre scènes, {(personal ? "dans l'ordre, chacune menant à la suivante" : "selon \"course\" ; hors de \"inOrder\", chacune se suffit à elle-même, dans un lieu à elle, et aucune ne suppose qu'une autre a été jouée")}. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière. Ce que demande l'objectif s'y trouve vraiment : jamais disparu, ni remplacé par une preuve ou un reste.{(personal ? "" : " Le retour auprès de la personne qui paie n'en est pas une : c'est \"ending\".")}
+        - "scenes" : deux à quatre scènes, {(personal ? "dans l'ordre, chacune menant à la suivante" : "selon \"course\" ; hors de \"inOrder\", chacune se suffit à elle-même, dans un lieu à elle, et aucune ne suppose qu'une autre a été jouée")}. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière. Ce que demande l'objectif s'y trouve vraiment : jamais disparu, ni remplacé par une preuve ou un reste. Le chemin va de l'avant : une scène qui précède ne mène pas déjà à l'endroit où il est atteint, pour en repartir et y revenir.{(personal ? "" : " Le retour auprès de la personne qui paie n'en est pas une : c'est \"ending\".")}
         {(personal ? "" : """
           - "task" : ce qu'il y a à y faire, en quelques mots, tel que le joueur le lit dans son journal dès le début, sans rien révéler ; "" quand "course" vaut "inOrder".
 
@@ -569,7 +582,7 @@ public static class QuestAuthor
           - "people" : les noms des personnes présentes. "clue" : ce qu'on y découvre à coup sûr, ou "".
           - "checks" : une à trois tentatives probables. "action" en quelques mots, "success" et "failure" : ce qui est appris ou ce qui arrive, court. "avoidsFight" : vrai quand réussir règle la scène sans combattre.
           - "fight" : dans une scène ou deux au plus ; ailleurs "foe" et "followers" valent "-", le reste "", et les "notes" n'annoncent aucun homme armé prêt à se battre. "who" : comment le joueur les appellerait, en quelques mots ; "foe" : le meneur, pris dans la liste, de la même nature que "who" (des gens ne sont jamais des bêtes) ; "followers" : ceux qui le suivent, de même, ou "-" ; "leader" : le nom de la personne de "people" qui les mène, ou "" ; "avoid" : comment éviter le combat.
-        - "ending" : {(personal ? "le but est atteint, à l'endroit de la dernière scène : ce que le personnage a devant lui, et ce que cela change" : "le retour auprès de la personne qui paie")}. "question" : un vrai choix laissé au joueur, né de la vérité découverte, sans bonne réponse évidente ; "one" et "two" : ses deux issues, en quelques mots chacune.
+        - "ending" : {(personal ? "le but est atteint, à l'endroit de la dernière scène : ce que le personnage a devant lui, et ce que cela change" : "le retour auprès de la personne qui paie")}. "question" : un vrai choix laissé au joueur, né de la vérité découverte, sans bonne réponse évidente, sur ce qui vient après l'objectif, jamais sur la façon de l'atteindre ; "one" et "two" : ses deux issues, en quelques mots chacune.
 
         Règles :
         - Chaque scène apprend quelque chose de la vérité cachée. Un même fait est dit partout de la même façon.
@@ -588,7 +601,7 @@ public static class QuestAuthor
         """)}- "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
         - "hook": the situation at the moment the {(personal ? "character sets out" : "player accepts")}.
         - "opening": the first scene, {(personal ? "where the character is: the first lead, how they follow it, whom they can talk to, and where to begin. \"people\": the names of those present, or []." : "with the person who pays, where they are. What they tell, and where to begin.")}
-        - "scenes": two to four scenes, {(personal ? "in order, each leading to the next" : "as \"course\" says; outside \"inOrder\", each stands by itself, in a place of its own, and none assumes that another was played")}. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest. What the objective asks for is really there: never gone, nor replaced by a proof or by what is left of it.{(personal ? "" : " Going back to whoever pays is not one of them: it is \"ending\".")}
+        - "scenes": two to four scenes, {(personal ? "in order, each leading to the next" : "as \"course\" says; outside \"inOrder\", each stands by itself, in a place of its own, and none assumes that another was played")}. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest. What the objective asks for is really there: never gone, nor replaced by a proof or by what is left of it. The way goes forward: no earlier scene already leads to the very spot where it is reached, only to leave it and come back.{(personal ? "" : " Going back to whoever pays is not one of them: it is \"ending\".")}
         {(personal ? "" : """
           - "task": what is to be done there, in a few words, as the player reads it in their journal from the start, giving nothing away; "" when "course" is "inOrder".
 
@@ -597,7 +610,7 @@ public static class QuestAuthor
           - "people": the names of those present. "clue": what is found there for certain, or "".
           - "checks": one to three likely attempts. "action" in a few words, "success" and "failure": what is learned or what happens, short. "avoidsFight": true when succeeding settles the scene without fighting.
           - "fight": in one scene or two at most; elsewhere "foe" and "followers" are "-", the rest "", and the "notes" speak of nobody armed and ready to fight. "who": what the player would call them, in a few words; "foe": the leader, from the list, of the same kind as "who" (people are never beasts); "followers": those who follow, likewise, or "-"; "leader": the name of the person of "people" who leads them, or ""; "avoid": how to avoid the fight.
-        - "ending": {(personal ? "the goal is reached, where the last scene is: what the character has before them, and what it changes" : "the return to the person who pays")}. "question": a real choice left to the player, born of the truth found out, with no obvious right answer; "one" and "two": its two ways, a few words each.
+        - "ending": {(personal ? "the goal is reached, where the last scene is: what the character has before them, and what it changes" : "the return to the person who pays")}. "question": a real choice left to the player, born of the truth found out, with no obvious right answer, about what comes after the objective, never about how to reach it; "one" and "two": its two ways, a few words each.
 
         Rules:
         - Every scene teaches something of the hidden truth. The same fact is told the same way everywhere.

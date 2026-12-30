@@ -326,6 +326,14 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             FailQuest(outputs, Adventure!, AdventureFailure.Story);
             return;
         }
+        // Left to the GM, the quest stayed in progress in the journal of a goal reached (Qwen4, 2026-12-30). A dungeon's floor is delved again.
+        if (QuestOf(Adventure!) is { Status: QuestStatus.Active } done && Town.OpenWorld?.Floors.Contains(Adventure!.Id) != true)
+        {
+            done.Status = QuestStatus.Completed;
+            var note = new LocalizedText($"Quête « {done.Title} » : accomplie", $"Quest \"{done.Title}\": completed");
+            outputs.Note(note);
+            Log(new ActionApplied(WorldActions.UpdateQuest, note));
+        }
         Forces.QuestOver(progress.AdventureId, success: true, outputs);
         Events.QuestOver(progress.AdventureId, failed: false);
     }

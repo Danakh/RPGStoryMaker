@@ -33,9 +33,10 @@ public static class QuestPrompts
     /// written quest says it in its hook.
     /// </summary>
     /// <param name="first">The one written for this player (<see cref="Quests.TailoredQuest"/>).</param>
-    public static string Reminder(Language l, string settlement, IReadOnlyList<Adventure> quests, Adventure? first = null)
+    /// <param name="firstAt">Where whoever asks for it is, when it is another town.</param>
+    public static string Reminder(Language l, string settlement, IReadOnlyList<Adventure> quests, Adventure? first = null, string? firstAt = null)
     {
-        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: (q == first ? l.Pick("(écrite pour ce que le joueur cherche, à proposer avant les autres) ", "(written for what the player is after, to be offered before the others) ") : "") + (Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l] + Giver(q, l))))
+        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: (q == first ? l.Pick($"(écrite pour ce que le joueur cherche, à proposer avant les autres{(firstAt is null ? "" : $" ; qui la demande est à « {firstAt} », pas ici")}) ", $"(written for what the player is after, to be offered before the others{(firstAt is null ? "" : $"; whoever asks for it is at \"{firstAt}\", not here")}) ") : "") + (Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l] + Giver(q, l))))
             .Select(q => l.Pick($"« {q.Title} » : {q.Brief}", $"\"{q.Title}\": {q.Brief}")));
         return l.Pick(
             $"Partie libre, à {settlement}. Quêtes déjà écrites, à proposer ici : {list} Quand le joueur cherche du travail ou l'aventure, ou quand la scène s'y prête, fais-en proposer une par la personne nommée, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début ; n'invente aucune autre quête. « scene » = « {FreeLabel[l]} » tant que le joueur n'a rien accepté ; le titre de la quête dès qu'il l'accepte : le moteur la commence alors et te donne la suite.",
@@ -73,7 +74,10 @@ public static class QuestPrompts
     }
 
     /// <summary>Engine message once a quest was written for the player: the GM has it offered now.</summary>
-    public static string OfferWritten(Adventure quest, string place, Language l) => l.Pick(
+    /// <param name="giverAt">Where whoever asks is, when it is another town, to which the story has just sent the player; null: they are here.</param>
+    public static string OfferWritten(Adventure quest, string place, Language l, string? giverAt = null) => giverAt is not null ? l.Pick(
+        $"{GmPrompts.EngineTag(l)} Quête écrite pour ce que le joueur cherche, « {quest.Title[l]} » : {quest.Summary[l]}{Giver(quest, l)}\nLe personnage est toujours à « {place} », au même moment ; la personne qui demande est à « {giverAt} », pas ici. Enchaîne sans répéter ce qui vient d'être dit : quelqu'un d'ici, ou une annonce, apprend au personnage qui demande quoi, où, et la récompense, exactement, et qu'il faut aller voir cette personne. Le joueur n'a rien accepté : « scene » = « {FreeLabel[l]} ». Termine en lui laissant la main.",
+        $"{GmPrompts.EngineTag(l)} Quest written for what the player is after, \"{quest.Title[l]}\": {quest.Summary[l]}{Giver(quest, l)}\nThe character is still at \"{place}\", at the same moment; whoever asks is at \"{giverAt}\", not here. Go on without repeating what was just said: someone here, or a notice, tells the character exactly who asks for what, where, and the reward, and that this person is to be seen there. The player has accepted nothing: \"scene\" = \"{FreeLabel[l]}\". End by handing the turn to them.") : l.Pick(
         $"{GmPrompts.EngineTag(l)} Quête écrite pour ce que le joueur cherche, « {quest.Title[l]} » : {quest.Summary[l]}{Giver(quest, l)}\nLe personnage est toujours à « {place} », au même moment. Enchaîne sans répéter ce qui vient d'être dit : fais-la proposer maintenant par la personne nommée, qui est là ou arrive, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début. Le joueur n'a rien accepté : « scene » = « {FreeLabel[l]} ». Termine en lui laissant la main.",
         $"{GmPrompts.EngineTag(l)} Quest written for what the player is after, \"{quest.Title[l]}\": {quest.Summary[l]}{Giver(quest, l)}\nThe character is still at \"{place}\", at the same moment. Go on without repeating what was just said: have it offered now by the person named, who is there or arrives, with this exact place, objective and reward, without playing its beginning. The player has accepted nothing: \"scene\" = \"{FreeLabel[l]}\". End by handing the turn to them.");
 

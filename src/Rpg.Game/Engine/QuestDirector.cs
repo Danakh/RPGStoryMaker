@@ -93,9 +93,13 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         // Just written: it alone is to be offered now; afterwards it goes before the others.
         var written = Offers.FirstOrDefault(o => State.Briefs.ContainsKey(o.Id));
         var offers = Offers.Count == 0 ? null
-            : QuestPrompts.Reminder(Language, Here!.Name, written is not null && State.BriefedAt == Session.Turn ? [written] : Offers, written);
+            : QuestPrompts.Reminder(Language, Here!.Name, written is not null && State.BriefedAt == Session.Turn ? [written] : Offers, written, written is null ? null : GiverElsewhere(State.Briefs[written.Id]));
         return !MayAsk ? offers : offers is null ? QuestPrompts.AskReminder(Language) : offers + " " + QuestPrompts.OtherReminder(Language);
     }
+
+    /// <summary>Name of the place where whoever asks for a written quest is, when it is not the town the character is in (<see cref="QuestAuthorRequest.Told"/>); else null.</summary>
+    private string? GiverElsewhere(QuestBrief brief) => brief.GiverPlace != brief.Start && Session.World.LocationById(brief.GiverPlace) is { } at
+        && (QuestFiller.SettlementOf(Session.World, at) ?? at).Id != Here?.Id ? at.Name : null;
 
     /// <summary>At the end of a turn: the offers are filled again when the character reached another settlement or the party changed.</summary>
     public void Refresh(TurnOutputs outputs)
@@ -430,7 +434,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         State.Offers.Insert(0, id);
         State.Briefs[id] = brief;
         Session.Setting.Adventures.Add(quest);
-        TellGm(QuestPrompts.OfferWritten(quest, Session.World.CurrentLocation!.Name, Language));
+        TellGm(QuestPrompts.OfferWritten(quest, Session.World.CurrentLocation!.Name, Language, GiverElsewhere(brief)));
         await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken);
         return true;
     }
