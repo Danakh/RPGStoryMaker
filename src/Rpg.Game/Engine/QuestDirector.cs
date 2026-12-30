@@ -278,6 +278,8 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The quest <paramref name="action"/> pays an advance on, the sum, and whether it is the whole reward; null when it is no advance.</summary>
     public (Adventure Quest, long Money, bool Whole)? AdvanceOf(GmAction action)
     {
+        if (BountyByHand(action) is { } bounty)
+            return bounty;
         if (action.GetText(QuestAdvance.Parameter) is not { } title || Rules.Trade is not { } trade || trade.MoneyGained(action) is not (> 0 and var money)
             || PaidInAdvance.FirstOrDefault(q => WorldState.SameName(q.Title[Language], title)) is not { } quest)
             return null;
@@ -287,6 +289,15 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             return null;
         return (quest, money, money + State.Advances.GetValueOrDefault(quest.Id) >= QuestAdvance.Promised(quest, trade));
     }
+
+    /// <summary>
+    /// What was asked is done, the end not reached yet, and the GM pays the very sum the quest still owes: it is that reward, said or not.
+    /// Qwen4 35B, asked to leave it to the engine, sent its answer back unchanged, and the last scene paid the 20 GP again (2026-12-30).
+    /// </summary>
+    private (Adventure Quest, long Money, bool Whole)? BountyByHand(GmAction action) =>
+        Adventure is { Tasks.Count: > 0 } quest && Session.Adventure is { Completed: false } progress && quest.FindScene(progress.SceneId) is { IsFinal: false }
+        && AdventureTasks.Enough(quest, AdventureTasks.Done(quest, progress)) && Rules.Trade is { } trade && trade.MoneyGained(action) is > 0 and var money
+        && money == QuestAdvance.Promised(quest, trade) - State.Advances.GetValueOrDefault(quest.Id) ? (quest, money, true) : null;
 
     /// <summary>Keeps the advance an action just paid; what the player and the GM are told of it, null when it was none.</summary>
     /// <param name="advance">What <see cref="AdvanceOf"/> read of the action.</param>

@@ -366,6 +366,10 @@ public static class QuestAuthor
         var opening = new PlanOpening(texts.Take("opening.title", read.Opening?.Title, LongestTitle), Goal("opening.goal", read.Opening?.Goal, TailoredQuest.Outline(brief, l).Opening.Goal),
             texts.Take("opening.notes", read.Opening?.Notes, LongestPlanText), Checks("opening", read.Opening?.Checks), NotOfTheParty(read.Opening?.People));
         var scenes = (read.Scenes ?? []).OfType<PlanScene>().Index().Select(s => Scene($"scenes[{s.Index}]", s.Item)).ToList();
+        // Going back to whoever pays is the ending: written as a scene too, it was played twice, or was one of the tasks (Qwen4, 2026-12-30).
+        if (brief.Goal is null && scenes.Count > TailoredQuest.LeastScenes && scenes[^1] is { Fight: null } back && back.People.Any(p => WorldState.SameName(p, brief.Giver))
+            && scenes.SkipLast(1).Any(s => s.Place == brief.Place))
+            scenes.RemoveAt(scenes.Count - 1);
         var question = texts.TakeAny("ending.question", read.Ending?.Question, LongestPlanText);
         var ending = new PlanEnding(texts.Take("ending.title", read.Ending?.Title, LongestTitle), texts.Take("ending.notes", read.Ending?.Notes, LongestPlanText), question,
             question.Length == 0 ? "" : texts.Take("ending.one", read.Ending?.One, LongestPlanLabel), question.Length == 0 ? "" : texts.Take("ending.two", read.Ending?.Two, LongestPlanLabel));
@@ -556,7 +560,7 @@ public static class QuestAuthor
         """)}- "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
         - "hook" : la situation au moment où le {(personal ? "personnage se met en route" : "joueur accepte")}.
         - "opening" : la première scène, {(personal ? "là où est le personnage : la première piste, comment il la suit, à qui il peut parler, et par où commencer. \"people\" : les noms des personnes présentes, ou []." : "avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.")}
-        - "scenes" : deux à quatre scènes, {(personal ? "dans l'ordre, chacune menant à la suivante" : "selon \"course\" ; hors de \"inOrder\", chacune se suffit à elle-même, dans un lieu à elle, et aucune ne suppose qu'une autre a été jouée")}. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière.
+        - "scenes" : deux à quatre scènes, {(personal ? "dans l'ordre, chacune menant à la suivante" : "selon \"course\" ; hors de \"inOrder\", chacune se suffit à elle-même, dans un lieu à elle, et aucune ne suppose qu'une autre a été jouée")}. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière. Ce que demande l'objectif s'y trouve vraiment : jamais disparu, ni remplacé par une preuve ou un reste.{(personal ? "" : " Le retour auprès de la personne qui paie n'en est pas une : c'est \"ending\".")}
         {(personal ? "" : """
           - "task" : ce qu'il y a à y faire, en quelques mots, tel que le joueur le lit dans son journal dès le début, sans rien révéler ; "" quand "course" vaut "inOrder".
 
@@ -584,7 +588,7 @@ public static class QuestAuthor
         """)}- "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
         - "hook": the situation at the moment the {(personal ? "character sets out" : "player accepts")}.
         - "opening": the first scene, {(personal ? "where the character is: the first lead, how they follow it, whom they can talk to, and where to begin. \"people\": the names of those present, or []." : "with the person who pays, where they are. What they tell, and where to begin.")}
-        - "scenes": two to four scenes, {(personal ? "in order, each leading to the next" : "as \"course\" says; outside \"inOrder\", each stands by itself, in a place of its own, and none assumes that another was played")}. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest.
+        - "scenes": two to four scenes, {(personal ? "in order, each leading to the next" : "as \"course\" says; outside \"inOrder\", each stands by itself, in a place of its own, and none assumes that another was played")}. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest. What the objective asks for is really there: never gone, nor replaced by a proof or by what is left of it.{(personal ? "" : " Going back to whoever pays is not one of them: it is \"ending\".")}
         {(personal ? "" : """
           - "task": what is to be done there, in a few words, as the player reads it in their journal from the start, giving nothing away; "" when "course" is "inOrder".
 

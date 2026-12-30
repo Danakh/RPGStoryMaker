@@ -954,6 +954,10 @@ public abstract class RuleSystemContract
         var plan = JsonSerializer.SerializeToNode(PlanOf())!.AsObject();
         plan["course"] = course;
         plan["scenes"]![0]!["task"] = "Search the shore.";
+        // Going back to whoever pays is the ending: as a scene, and a task, it is left out.
+        var back = plan["scenes"]![0]!.DeepClone();
+        (back["title"], back["task"], back["place"], back["people"]) = ("Back to Oda Fenn", "Tell Oda Fenn", "The Red Cock", new System.Text.Json.Nodes.JsonArray("Oda Fenn"));
+        plan["scenes"]!.AsArray().Add(back);
         var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan.ToJsonString()]);
         // What the player asked for is still said when the whole is written, turns later.
         Assert.EndsWith("the lake.", engine.Session.Quests.Briefs.Values.Single().Wish);
@@ -984,6 +988,33 @@ public abstract class RuleSystemContract
                 await again.PlayAsync(saved.Suggestions.FirstOrDefault() ?? "I go on.");
         }
         Assert.Equal(1, again.QuestsCompleted);
+    }
+
+    /// <summary>The objective is reached and the GM pays the bounty by hand one scene early, even when told not to: the last scene does not pay it again.</summary>
+    [Fact]
+    public async Task ABountyPaidByHandBeforeTheEnd_IsNotPaidAgain()
+    {
+        var trade = Rules.Trade!;
+        var (engine, _, author, _) = await AskForAQuest(true, [Brief, JsonSerializer.Serialize(PlanOf())]);
+        var session = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var again = walker.Engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(walker, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await again.ForceProgressAsync(again.ProgressOptions[0].Id);
+        var quest = again.Adventure!;
+        session.Adventure!.SceneId = quest.Scenes[^2].Id;
+        long owed = QuestAdvance.Promised(quest, trade);
+        var grant = quest.Scenes[^1].PlannedRewards.SelectMany(r => r.Grants).Select(g => new GmAction(g.GetProperty("type").GetString()!, g)).First(g => trade.MoneyGained(g) == owed);
+        var paid = JsonSerializer.Serialize(new { narration = "\"As agreed.\" The purse changes hands.", scene = quest.Scenes[^2].Title.English,
+            rewards = new[] { quest.Scenes[^2].PlannedRewards.First(r => r.Achieves).Label.English }, actions = new[] { grant.Arguments } });
+        again = new GameEngine(session, Rules, new Rpg.AI.ScriptedProvider([paid, paid, paid]), options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+
+        int before = session.Log.Count;
+        await again.PlayAsync("I give her what I found.");
+
+        Assert.Equal(owed, session.Log.Skip(before).OfType<ActionApplied>().Sum(a => a.Action is { } done ? trade.MoneyGained(done) ?? 0 : 0));
+        Assert.Equal(owed, session.Quests.Advances[quest.Id]);
+        Assert.DoesNotContain(again.Adventure!.Scenes[^1].PlannedRewards.Where(r => r.Choice is null).SelectMany(r => r.Grants),
+            g => trade.MoneyGained(new GmAction(g.GetProperty("type").GetString()!, g)) > 0);
     }
 
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>
