@@ -18,17 +18,21 @@ namespace Rpg.Game.Quests;
 /// <param name="Known">Titles of the quests offered or already met: the new one is another.</param>
 /// <param name="Busy">People of the quests on offer: whoever gave two of them would be taken for the other one's giver.</param>
 /// <param name="Here">Id of the place where the character is.</param>
+/// <param name="Wish">The goal the player typed for their character, or what they want changed in <paramref name="Earlier"/>; null: the latest exchanges say it.</param>
+/// <param name="Earlier">The brief of their goal they read already.</param>
 public sealed record QuestAuthorRequest(string Id, ResolvedSetting Setting, WorldState World, string Material, IReadOnlyList<string> Party, IReadOnlyList<string> Known, IReadOnlyList<string> Busy,
-    string Here, IReadOnlyList<int> Levels, ulong Seed, Language Language);
+    string Here, IReadOnlyList<int> Levels, ulong Seed, Language Language, string? Wish = null, QuestBrief? Earlier = null);
 
 /// <param name="Quest">The quest; null: none, for the reasons in <paramref name="Errors"/>.</param>
+/// <param name="Personal">No quest because nobody would ask for it: what the player is after is a goal of their character's own (<see cref="QuestAuthor.GoalAsync"/>).</param>
 /// <param name="Errors">What was sent back to the model; without a quest, why there is none.</param>
-public sealed record TailoredWriting(QuestBrief? Brief, Adventure? Quest, int Attempts, IReadOnlyList<string> Errors);
+public sealed record TailoredWriting(QuestBrief? Brief, Adventure? Quest, int Attempts, IReadOnlyList<string> Errors, bool Personal = false);
 
 /// <summary>
 /// The author model (<see cref="ModelRole.Author"/>) writes a quest for one game, in two calls: a short brief from what was said and
 /// the world, offered to the player; then, once accepted, the whole (<see cref="QuestPlan"/>). Both are checked, their errors sent
-/// back to the model; <see cref="TailoredQuest"/> makes the adventure, whose figures and offer are the engine's.
+/// back to the model; <see cref="TailoredQuest"/> makes the adventure, whose figures and offer are the engine's. For a goal the
+/// player sets their own character, the brief is another one (<see cref="GoalAsync"/>), which they confirm instead of accepting.
 /// </summary>
 public static class QuestAuthor
 {
@@ -44,9 +48,15 @@ public static class QuestAuthor
         AskAsync(author, BriefInstructions(request.Language), BriefMaterial(request), "quest_brief", BriefSchema(), answer => CheckBrief(answer, request, rules),
             request.Language, maxCorrections, cancellationToken);
 
+    /// <summary>The brief of a goal of the character's own, or that brief corrected.</summary>
+    public static Task<TailoredWriting> GoalAsync(ILlmProvider author, QuestAuthorRequest request, IGameRules rules,
+        int maxCorrections = DefaultMaxCorrections, CancellationToken cancellationToken = default) =>
+        AskAsync(author, GoalInstructions(request.Language), GoalMaterial(request), "goal_brief", GoalSchema(), answer => CheckGoal(answer, request, rules),
+            request.Language, maxCorrections, cancellationToken);
+
     public static Task<TailoredWriting> WholeAsync(ILlmProvider author, QuestAuthorRequest request, QuestBrief brief, IGameRules rules,
         int maxCorrections = DefaultMaxCorrections, CancellationToken cancellationToken = default) =>
-        AskAsync(author, PlanInstructions(request.Language), PlanMaterial(request, brief, rules.Quests!.Tailored!), "quest", PlanSchema(rules.Quests!.Tailored!, request.Language, brief.Levels),
+        AskAsync(author, PlanInstructions(request.Language, brief.Goal is not null), PlanMaterial(request, brief, rules.Quests!.Tailored!), "quest", PlanSchema(rules.Quests!.Tailored!, request.Language, brief),
             answer => CheckPlan(answer, request, brief, rules), request.Language, maxCorrections, cancellationToken);
 
     private static async Task<TailoredWriting> AskAsync(ILlmProvider author, string instructions, string material, string name, JsonObject format,
@@ -59,8 +69,9 @@ public static class QuestAuthor
         {
             var response = await author.CompleteAsync(new LlmRequest([.. messages]) { JsonSchema = schema }, cancellationToken);
             var (brief, quest, errors) = check(response.Content);
-            if (quest is not null)
-                return new TailoredWriting(brief, quest, attempt, sentBack);
+            // Neither a quest nor an error: it is a goal of the character's own.
+            if (quest is not null || errors.Count == 0)
+                return new TailoredWriting(brief, quest, attempt, sentBack, Personal: quest is null);
             if (attempt > maxCorrections)
                 return new TailoredWriting(null, null, attempt, errors);
             sentBack = [.. sentBack, .. errors];
@@ -75,12 +86,14 @@ public static class QuestAuthor
 
     // ───── The brief ─────
 
-    /// <summary>Reads a brief: with the quest it gives as it stands (<see cref="TailoredQuest.Outline"/>), or the errors for the model.</summary>
+    /// <summary>Reads a brief: with the quest it gives as it stands (<see cref="TailoredQuest.Outline"/>), or the errors for the model; neither when the character wants it for themselves.</summary>
     public static (QuestBrief? Brief, Adventure? Quest, IReadOnlyList<string> Errors) CheckBrief(string answer, QuestAuthorRequest request, IGameRules rules)
     {
         var l = request.Language;
         if (Read<BriefJson>(answer, l) is var (read, unreadable) && read is null)
             return (null, null, unreadable);
+        if (read.Whose?.Trim() == Character)
+            return (null, null, []);
         var errors = new List<string>();
         var texts = new Texts(l, errors);
         var title = texts.Take("title", read.Title, LongestTitle);
@@ -139,7 +152,23 @@ public static class QuestAuthor
         }
     }
 
-    private sealed record BriefJson(string? Title, PersonJson? Giver, string? Objective, string? Summary, PlaceJson? Place, string? Truth);
+    /// <summary>The quest <paramref name="brief"/> alone gives, begun in the place it names; null when it no longer holds.</summary>
+    public static Adventure? Outline(string id, QuestBrief brief, IGameRules rules, ResolvedSetting setting, WorldState world, Language l)
+    {
+        try
+        {
+            return TailoredQuest.Make(id, brief, TailoredQuest.Outline(brief, l), rules, setting, world);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Values of "whose": someone would ask for the quest, or the character wants it for themselves.</summary>
+    private const string Someone = "someone", Character = "character";
+
+    private sealed record BriefJson(string? Whose, string? Title, PersonJson? Giver, string? Objective, string? Summary, PlaceJson? Place, string? Truth);
 
     private sealed record PersonJson(string? Name, string? Description);
 
@@ -147,6 +176,7 @@ public static class QuestAuthor
 
     private static JsonObject BriefSchema() => Object(new()
     {
+        ["whose"] = Enum([Someone, Character]),
         ["title"] = String(),
         ["giver"] = Object(new() { ["name"] = String(), ["description"] = String() }),
         ["place"] = Object(new() { ["name"] = String(), ["description"] = String() }),
@@ -171,7 +201,8 @@ public static class QuestAuthor
         """
         Tu prépares une quête pour une partie de jeu de rôle en solo. Le joueur poursuit quelque chose qu'aucune quête prête n'offre : lis les derniers échanges, trouve ce qu'il cherche (une piste, une rumeur, un souhait) et écris le résumé d'une quête qui y répond. Elle lui sera proposée ; si elle est acceptée, tu l'écriras en entier.
 
-        Réponds par un unique objet JSON, tout en français :
+        Réponds par un unique objet JSON, tout en français (sauf "whose") :
+        - "whose" : "character" seulement si c'est le personnage qui veut cela pour lui-même, pour une raison à lui (retrouver un proche, une revanche, un rêve, un bien perdu) et que personne n'aurait à le lui demander ni à le payer ; laisse alors "" partout ailleurs. "someone" dans tous les autres cas : du travail, une rumeur, un mystère, un service.
         - "title" : court et propre à cette quête.
         - "giver" : la personne qui demande et paiera. Quelqu'un déjà rencontré ici si cela convient (son nom exact), sinon une personne nouvelle avec un nom propre. "description" : métier, allure, façon de parler, en une phrase.
         - "place" : le lieu de l'objectif, un seul. Un lieu connu (son nom exact) ou un lieu nouveau, proche. "description" : ce qu'on y voit.
@@ -189,6 +220,7 @@ public static class QuestAuthor
         You prepare a quest for a solo roleplaying game. The player is after something no ready quest offers: read the latest exchanges, find what they are looking for (a lead, a rumor, a wish) and write the brief of a quest that answers it. It will be offered to them; if they accept, you will write it in full.
 
         Answer with a single JSON object, all in English:
+        - "whose": "character" only if it is the character who wants it for themselves, for a reason of their own (finding someone close, a revenge, a dream, a lost belonging) and nobody would have to ask them for it nor pay for it; then leave "" everywhere else. "someone" in every other case: work, a rumor, a mystery, a favor.
         - "title": short, and this quest's own.
         - "giver": who asks and will pay. Someone already met here if it fits (their exact name), else a new person with a proper name. "description": trade, looks, way of speaking, in one sentence.
         - "place": where the objective is, a single place. A known one (its exact name) or a new one, nearby. "description": what is seen there.
@@ -203,6 +235,114 @@ public static class QuestAuthor
         - The character has accepted nothing yet. Their past and family are the player's: reveal nothing of them that was not said; a trace or a witness is enough.
         """);
 
+    // ───── The brief of a goal the player sets their own character ─────
+
+    /// <summary>What a goal may take for granted at most: past that, it is the author's story and no longer the player's.</summary>
+    private const int MostAssumed = 6;
+
+    /// <summary>Reads the brief of a goal: with the quest it gives as it stands, or the errors for the model.</summary>
+    private static (QuestBrief? Brief, Adventure? Quest, IReadOnlyList<string> Errors) CheckGoal(string answer, QuestAuthorRequest request, IGameRules rules)
+    {
+        var l = request.Language;
+        if (Read<GoalJson>(answer, l) is var (read, unreadable) && read is null)
+            return (null, null, unreadable);
+        var errors = new List<string>();
+        var texts = new Texts(l, errors);
+        var wish = texts.Take("goal", read.Goal, LongestPlanLabel);
+        var title = texts.Take("title", read.Title, LongestTitle);
+        var objective = texts.Take("objective", read.Objective, LongestBriefText);
+        var lead = texts.Take("lead", read.Lead, LongestBriefText);
+        var assumes = (read.Assumes ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Index().Select(a => texts.Take($"assumes[{a.Index}]", a.Item, LongestPlanLabel)).Distinct().ToList();
+        var place = texts.Take("place.name", read.Place?.Name, LongestTitle);
+        var placeLook = texts.Take("place.description", read.Place?.Description, LongestBriefText);
+        var truth = texts.Take("truth", read.Truth, LongestBriefText);
+        if (assumes.Count > MostAssumed)
+            errors.Add(l.Pick($"assumes : {assumes.Count} suppositions, {MostAssumed} au plus ; demande moins au passé du personnage", $"assumes: {assumes.Count} of them, {MostAssumed} at most; ask less of the character's past"));
+        if (request.Known.Any(k => WorldState.SameName(k, title)))
+            errors.Add(l.Pick($"title : la quête « {title} » existe déjà, trouve un autre titre", $"title: the quest \"{title}\" already exists, find another title"));
+        if (errors.Count > 0)
+            return (null, null, errors);
+        var brief = new QuestBrief(title, "", "", null, request.Here, objective, $"{TailoredQuest.Sentence(objective)} {lead}", place, placeLook, truth, request.Here, request.Levels, request.Seed,
+            new PersonalGoal(wish, lead, assumes, read.FirstStep == true));
+        var (quest, invalid) = Make(request, brief, TailoredQuest.Outline(brief, l), rules);
+        return quest is null ? (null, null, invalid) : (brief, quest, []);
+    }
+
+    private sealed record GoalJson(string? Goal, bool? FirstStep, string? Title, string? Objective, string? Lead, IReadOnlyList<string?>? Assumes, PlaceJson? Place, string? Truth);
+
+    private static JsonObject GoalSchema() => Object(new()
+    {
+        ["goal"] = String(),
+        ["firstStep"] = new JsonObject { ["type"] = "boolean" },
+        ["place"] = Object(new() { ["name"] = String(), ["description"] = String() }),
+        ["truth"] = String(),
+        ["title"] = String(),
+        ["objective"] = String(),
+        ["lead"] = String(),
+        // Last: it lists what the texts before it took for granted.
+        ["assumes"] = Array(String()),
+    });
+
+    private static string GoalMaterial(QuestAuthorRequest request)
+    {
+        var l = request.Language;
+        var sb = new StringBuilder(request.Material).AppendLine().AppendLine();
+        sb.AppendLine(l.Pick($"Le personnage est à : {request.World.LocationById(request.Here)?.Name}.", $"The character is at: {request.World.LocationById(request.Here)?.Name}."));
+        if (request.Known.Count > 0)
+            sb.AppendLine(l.Pick($"Titres déjà pris : {string.Join(" ; ", request.Known)}.", $"Titles already taken: {string.Join("; ", request.Known)}."));
+        if (request.Earlier is { Goal: { } goal } earlier)
+        {
+            sb.AppendLine().AppendLine(l.Pick("## Le résumé que le joueur a lu", "## The brief the player read"));
+            sb.AppendLine(JsonSerializer.Serialize(new GoalJson(goal.Wish, goal.FirstStep, earlier.Title, earlier.Objective, goal.Lead, [.. goal.Assumes], new(earlier.Place, earlier.PlaceDescription), earlier.Truth), Readable));
+            return sb.Append(request.Wish is { } change ? l.Pick($"Le joueur demande de le corriger : « {change} »\nRéécris-le en entier : change ce qu'il demande et ce qui en dépend, garde le reste. Ce qu'il vient de dire de son personnage est vrai : dis-le dans \"assumes\", dans ses mots, à la place de ce qu'il corrige.",
+                $"The player asks to correct it: \"{change}\"\nWrite it all again: change what they ask and what depends on it, keep the rest. What they just said of their character is true: say it in \"assumes\", in their words, in place of what it corrects.") : "").ToString();
+        }
+        return sb.Append(request.Wish is { } wish ? l.Pick($"Le but que le joueur fixe à son personnage : « {wish} »\nÉcris-en le résumé.", $"The goal the player sets their character: \"{wish}\"\nWrite its brief.")
+            : l.Pick("Le but du personnage est dans les derniers échanges, dans les mots du joueur. Écris-en le résumé.", "The character's goal is in the latest exchanges, in the player's words. Write its brief.")).ToString();
+    }
+
+    private static readonly JsonSerializerOptions Readable = new(JsonSerializerOptions.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public static string GoalInstructions(Language l) => l.Pick(
+        """
+        Tu prépares une quête pour une partie de jeu de rôle en solo. C'est un but que le joueur fixe lui-même à son personnage : personne ne le lui demande, personne ne le paiera. Écris-en le résumé. Le joueur le lira, le corrigera s'il le veut, puis le confirmera ; tu écriras ensuite la quête en entier.
+
+        Réponds par un unique objet JSON, tout en français :
+        - "goal" : ce que veut le joueur, en quelques mots, à l'infinitif (« retrouver mon frère »).
+        - "firstStep" : true si ce but est trop grand pour une soirée (devenir roi, venger un peuple) : la quête en est alors une première étape, qui en rapproche clairement le personnage lui-même (gagner l'appui des anciens du village), pas le but de quelqu'un d'autre, et vaut la peine d'être atteinte par elle-même. Sinon false : retrouver une personne ou un objet tient en une quête.
+        - "place" : le lieu de l'objectif, un seul. Un lieu connu (son nom exact) ou un lieu nouveau, proche. "description" : ce qu'on y voit.
+        - "truth" : pour le maître du jeu seulement, jamais montré au joueur. Ce qui se passe vraiment, qui en est la cause et pourquoi, et la surprise que le joueur découvrira. En deux ou trois phrases.
+        - "title" : court et propre à cette quête. Il ne révèle rien non plus.
+        - "objective" : une phrase, une chose précise à atteindre, dont on sait sans hésiter si elle est faite. Rien de la vérité cachée, ni ce que le personnage doit découvrir : s'il cherche quelqu'un ou quelque chose, l'objectif est de le trouver, sans dire où (« Retrouver Tam et savoir pourquoi il est parti », pas « Rejoindre Tam au vieux moulin »).
+        - "lead" : la première piste, en une ou deux phrases : ce que le personnage vient d'apprendre ou possède déjà, et par où commencer. Elle part de l'endroit où il est. Rien de la vérité cachée.
+        - "assumes" : tout ce que tes textes, "truth" comprise, tiennent pour vrai du personnage, de son passé ou de ses proches et que le joueur n'a pas dit : un nom, un lien, une date, un souvenir. Une phrase courte chacun, à la troisième personne. Le joueur les confirmera. Le moins possible ; [] s'il n'y en a pas. Quand la vérité cachée s'appuie sur un proche, dis ici ce qu'il est pour le personnage, pas ce qui lui est arrivé.
+
+        Règles :
+        - Une petite histoire, jouable en une soirée : un obstacle, une cause, une fin.
+        - Le personnage et son passé sont au joueur. La vérité peut dire où se trouve un proche et pourquoi ; jamais qu'il est mort, ni qu'il a trahi le personnage, ni que le personnage n'est pas celui qu'il croit, sauf si le joueur l'a dit.
+        - Pars de ce qui a été dit et du monde décrit ; ne contredis rien de ce qui est établi, et n'accuse d'aucun méfait une personne du monde.
+        - Aucun chiffre, aucune somme, aucune récompense. Écris les nombres en lettres.
+        """,
+        """
+        You prepare a quest for a solo roleplaying game. It is a goal the player sets their own character: nobody asks them for it, nobody will pay for it. Write its brief. The player will read it, correct it if they like, then confirm it; you will then write the quest in full.
+
+        Answer with a single JSON object, all in English:
+        - "goal": what the player wants, in a few words, starting with a verb ("find my brother").
+        - "firstStep": true if this goal is too large for one evening (become king, avenge a people): the quest is then a first step that plainly brings the character themselves closer to it (win the support of the village's elders), not someone else's goal, and is worth reaching by itself. Otherwise false: finding a person or a thing fits in one quest.
+        - "place": where the objective is, a single place. A known one (its exact name) or a new one, nearby. "description": what is seen there.
+        - "truth": for the game master only, never shown to the player. What is really going on, who is behind it and why, and the surprise the player will find out. In two or three sentences.
+        - "title": short, and this quest's own. It gives nothing away either.
+        - "objective": one sentence, one precise thing to reach, which is plainly done or not. Nothing of the hidden truth, nor of what the character has to find out: when they look for someone or something, the objective is to find them, without saying where ("Find Tam and learn why he left", not "Reach Tam at the old mill").
+        - "lead": the first lead, in one or two sentences: what the character has just learned or already has, and where to begin. It starts from where they are. Nothing of the hidden truth.
+        - "assumes": all that your texts, "truth" included, take as true of the character, their past or those close to them, and that the player has not said: a name, a bond, a date, a memory. One short sentence each, in the third person. The player will confirm them. As few as possible; [] if there are none. When the hidden truth rests on someone close, say here what they are to the character, not what happened to them.
+
+        Rules:
+        - A small story, played in one evening: one obstacle, one cause, one ending.
+        - The character and their past are the player's. The truth may say where someone close to them is and why; never that they are dead, nor that they betrayed the character, nor that the character is not who they think, unless the player said it.
+        - Start from what was said and from the world described; contradict nothing that is established, and accuse no one of the world of any wrong.
+        - No figure, no sum, no reward. Write numbers in words.
+        """);
+
     // ───── The whole quest ─────
 
     /// <summary>Reads the whole of an accepted quest: the adventure, or the errors for the model.</summary>
@@ -215,12 +355,12 @@ public static class QuestAuthor
         var errors = new List<string>();
         var texts = new Texts(l, errors);
         // What a provider without a strict schema leaves out reads as null.
-        var people = (read.People ?? []).OfType<PlanPerson>().Where(p => !WorldState.SameName(p.Name ?? "", brief.Giver) && !request.Party.Any(m => WorldState.SameName(m, p.Name ?? ""))).Index()
+        var people = (read.People ?? []).OfType<PlanPerson>().Where(p => (brief.Goal is not null || !WorldState.SameName(p.Name ?? "", brief.Giver)) && !request.Party.Any(m => WorldState.SameName(m, p.Name ?? ""))).Index()
             .Select(p => new PlanPerson(texts.Take($"people[{p.Index}].name", p.Item.Name, LongestTitle), texts.Take($"people[{p.Index}].description", p.Item.Description, LongestPlanText),
                 p.Item.Attitude ?? "", texts.TakeAny($"people[{p.Index}].secret", p.Item.Secret, LongestPlanText)))
             .DistinctBy(p => TextKeys.Normalize(p.Name)).ToList();
         var opening = new PlanOpening(texts.Take("opening.title", read.Opening?.Title, LongestTitle), Goal("opening.goal", read.Opening?.Goal, TailoredQuest.Outline(brief, l).Opening.Goal),
-            texts.Take("opening.notes", read.Opening?.Notes, LongestPlanText), Checks("opening", read.Opening?.Checks));
+            texts.Take("opening.notes", read.Opening?.Notes, LongestPlanText), Checks("opening", read.Opening?.Checks), NotOfTheParty(read.Opening?.People));
         var scenes = (read.Scenes ?? []).OfType<PlanScene>().Index().Select(s => Scene($"scenes[{s.Index}]", s.Item)).ToList();
         var question = texts.TakeAny("ending.question", read.Ending?.Question, LongestPlanText);
         var ending = new PlanEnding(texts.Take("ending.title", read.Ending?.Title, LongestTitle), texts.Take("ending.notes", read.Ending?.Notes, LongestPlanText), question,
@@ -274,9 +414,11 @@ public static class QuestAuthor
                 known ? texts.TakeAny($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText) : texts.Take($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText),
                 texts.Take($"{at}.notes", scene.Notes, LongestPlanText), 
                 // An extra the list of people does not have ("a lookout") is in the notes, and not worth writing the quest again.
-                [.. (scene.People ?? []).Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))],
+                NotOfTheParty(scene.People),
                 Checks(at, scene.Checks), texts.TakeAny($"{at}.clue", scene.Clue, LongestPlanText), fight);
         }
+
+        IReadOnlyList<string> NotOfTheParty(IReadOnlyList<string>? names) => [.. (names ?? []).OfType<string>().Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))];
 
         IReadOnlyList<PlanCheck> Checks(string scene, IReadOnlyList<PlanCheck>? checks) => [.. (checks ?? []).OfType<PlanCheck>().Index().Select(c =>
         {
@@ -294,9 +436,9 @@ public static class QuestAuthor
         })];
     }
 
-    private static JsonObject PlanSchema(ITailoredQuestRules rules, Language l, IReadOnlyList<int> levels)
+    private static JsonObject PlanSchema(ITailoredQuestRules rules, Language l, QuestBrief brief)
     {
-        var foes = rules.Foes(levels).Select(f => f.Name[l]).Prepend(TailoredQuest.Nobody).Distinct().ToList();
+        var foes = rules.Foes(brief.Levels).Select(f => f.Name[l]).Prepend(TailoredQuest.Nobody).Distinct().ToList();
         JsonObject Checks() => Array(Object(new()
         {
             ["action"] = String(),
@@ -306,12 +448,16 @@ public static class QuestAuthor
             ["failure"] = String(),
             ["avoidsFight"] = new JsonObject { ["type"] = "boolean" },
         }));
+        var opening = new JsonObject { ["title"] = String(), ["goal"] = String(), ["notes"] = String(), ["checks"] = Checks() };
+        // The one who pays is there, else those the author says.
+        if (brief.Goal is not null)
+            opening.Insert(3, "people", Array(String()));
         return Object(new()
         {
             ["background"] = String(),
             ["people"] = Array(Object(new() { ["name"] = String(), ["description"] = String(), ["attitude"] = Enum(["friendly", "indifferent", "hostile"]), ["secret"] = String() })),
             ["hook"] = String(),
-            ["opening"] = Object(new() { ["title"] = String(), ["goal"] = String(), ["notes"] = String(), ["checks"] = Checks() }),
+            ["opening"] = Object(opening),
             ["scenes"] = Array(Object(new()
             {
                 ["title"] = String(),
@@ -331,12 +477,22 @@ public static class QuestAuthor
     private static string PlanMaterial(QuestAuthorRequest request, QuestBrief brief, ITailoredQuestRules rules)
     {
         var l = request.Language;
+        var at = request.World.LocationById(brief.GiverPlace)?.Name;
         return $"{request.Material}\n\n" + l.Pick(
             $"""
+            {(brief.Goal is { } but ? $"""
+            ## Le but confirmé par le joueur, à écrire en entier
+            Titre : {brief.Title}
+            Ce que veut le personnage : {but.Wish}{(but.FirstStep ? " (cette quête n'en est qu'une première étape)" : "")}
+            Il est à : « {at} »
+            Annoncé au joueur : {brief.Summary}
+            Vrai du personnage, confirmé par le joueur : {(but.Assumes.Count == 0 ? "rien de plus" : string.Join(" ", but.Assumes.Select(TailoredQuest.Sentence)))}
+            """ : $"""
             ## La quête acceptée, à écrire en entier
             Titre : {brief.Title}
-            Demandée et payée par : {brief.Giver} ({brief.GiverDescription}), à « {request.World.LocationById(brief.GiverPlace)?.Name} »
+            Demandée et payée par : {brief.Giver} ({brief.GiverDescription}), à « {at} »
             Annoncé au joueur : {brief.Summary}
+            """)}
             Objectif : {brief.Objective}
             Lieu de l'objectif : « {brief.Place} », {brief.PlaceDescription}
             Vérité cachée : {brief.Truth}
@@ -346,10 +502,19 @@ public static class QuestAuthor
             {FoesByKind()}
             """,
             $"""
+            {(brief.Goal is { } goal ? $"""
+            ## The goal the player confirmed, to be written in full
+            Title: {brief.Title}
+            What the character wants: {goal.Wish}{(goal.FirstStep ? " (this quest is only a first step towards it)" : "")}
+            They are at: "{at}"
+            Told to the player: {brief.Summary}
+            True of the character, confirmed by the player: {(goal.Assumes.Count == 0 ? "nothing more" : string.Join(" ", goal.Assumes.Select(TailoredQuest.Sentence)))}
+            """ : $"""
             ## The accepted quest, to be written in full
             Title: {brief.Title}
-            Asked for and paid by: {brief.Giver} ({brief.GiverDescription}), at "{request.World.LocationById(brief.GiverPlace)?.Name}"
+            Asked for and paid by: {brief.Giver} ({brief.GiverDescription}), at "{at}"
             Told to the player: {brief.Summary}
+            """)}
             Objective: {brief.Objective}
             Place of the objective: "{brief.Place}", {brief.PlaceDescription}
             Hidden truth: {brief.Truth}
@@ -362,50 +527,51 @@ public static class QuestAuthor
         string FoesByKind() => string.Join("\n", rules.Foes(brief.Levels).GroupBy(f => f.Kind[l]).Select(g => l.Pick($"- {g.Key} : ", $"- {g.Key}: ") + string.Join(", ", g.Select(f => f.Name[l]))));
     }
 
-    public static string PlanInstructions(Language l) => l.Pick(
-        """
-        Tu écris une quête d'une partie de jeu de rôle en solo. Le joueur vient d'en accepter le résumé, donné plus bas ; écris-la en entier, sans rien changer à ce qui lui a été annoncé. Un maître du jeu la jouera d'après tes textes.
+    /// <param name="personal">The quest answers a <see cref="PersonalGoal"/>: nobody gives it nor pays for it.</param>
+    public static string PlanInstructions(Language l, bool personal = false) => l.Pick(
+        $"""
+        Tu écris une quête d'une partie de jeu de rôle en solo. {(personal ? "C'est un but que le joueur fixe lui-même à son personnage : personne ne le lui demande ni ne le paie. Il vient d'en confirmer" : "Le joueur vient d'en accepter")} le résumé, donné plus bas ; écris-la en entier, sans rien changer à ce qui lui a été annoncé. Un maître du jeu la jouera d'après tes textes.
 
         Réponds par un unique objet JSON, tout en français (sauf les valeurs imposées) :
         - "background" : pour le maître du jeu, la vérité complète : qui a fait quoi, pourquoi, et ce qui arrivera si personne n'agit.
-        - "people" : une à quatre personnes de la quête, en plus de celle qui paie. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
-        - "hook" : la situation au moment où le joueur accepte.
-        - "opening" : la première scène, avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.
+        - "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
+        - "hook" : la situation au moment où le {(personal ? "personnage se met en route" : "joueur accepte")}.
+        - "opening" : la première scène, {(personal ? "là où est le personnage : la première piste, comment il la suit, à qui il peut parler, et par où commencer. \"people\" : les noms des personnes présentes, ou []." : "avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.")}
         - "scenes" : deux à quatre scènes, dans l'ordre, chacune menant à la suivante. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière.
           - "goal" : ce que le personnage doit y apprendre ou y faire. "place" : un seul lieu, son nom ; "placeDescription" : ce qu'on y voit.
           - "notes" : des consignes pour le maître du jeu, pas un récit : ce qui s'y trouve, comment les gens réagissent, deux façons de réussir, et ce qui mène à la scène suivante même après un échec.
           - "people" : les noms des personnes présentes. "clue" : ce qu'on y découvre à coup sûr, ou "".
           - "checks" : une à trois tentatives probables. "action" en quelques mots, "success" et "failure" : ce qui est appris ou ce qui arrive, court. "avoidsFight" : vrai quand réussir règle la scène sans combattre.
           - "fight" : dans une scène ou deux au plus ; ailleurs "foe" et "followers" valent "-", le reste "", et les "notes" n'annoncent aucun homme armé prêt à se battre. "who" : comment le joueur les appellerait, en quelques mots ; "foe" : le meneur, pris dans la liste, de la même nature que "who" (des gens ne sont jamais des bêtes) ; "followers" : ceux qui le suivent, de même, ou "-" ; "leader" : le nom de la personne de "people" qui les mène, ou "" ; "avoid" : comment éviter le combat.
-        - "ending" : le retour auprès de la personne qui paie. "question" : un vrai choix laissé au joueur, né de la vérité découverte, sans bonne réponse évidente ; "one" et "two" : ses deux issues, en quelques mots chacune.
+        - "ending" : {(personal ? "le but est atteint, à l'endroit de la dernière scène : ce que le personnage a devant lui, et ce que cela change" : "le retour auprès de la personne qui paie")}. "question" : un vrai choix laissé au joueur, né de la vérité découverte, sans bonne réponse évidente ; "one" et "two" : ses deux issues, en quelques mots chacune.
 
         Règles :
         - Chaque scène apprend quelque chose de la vérité cachée. Un même fait est dit partout de la même façon.
         - Personne d'autre que les personnes de la quête et du monde n'a de nom. N'accuse d'aucun méfait une personne du monde.
         - Aucun chiffre, aucune somme, aucune règle : le moteur du jeu fixe la récompense, les difficultés et le nombre d'adversaires. Écris les nombres en lettres.
-        - Ne décide rien à la place du personnage du joueur, et n'invente rien de son passé.
+        - Ne décide rien à la place du personnage du joueur, et n'invente rien de son passé.{(personal ? " Ce que le joueur a confirmé est tout ce qu'on en sait. Un proche n'est ni mort ni traître, sauf si le résumé le dit." : "")}
         """,
-        """
-        You write a quest of a solo roleplaying game. The player has just accepted its brief, given below; write it in full, changing nothing of what they were told. A game master will play it from your texts.
+        $"""
+        You write a quest of a solo roleplaying game. {(personal ? "It is a goal the player sets their own character: nobody asks them for it nor pays for it. They have just confirmed" : "The player has just accepted")} its brief, given below; write it in full, changing nothing of what they were told. A game master will play it from your texts.
 
         Answer with a single JSON object, all in English:
         - "background": for the game master, the whole truth: who did what, why, and what will happen if nobody acts.
-        - "people": one to four people of the quest, besides the one who pays. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
-        - "hook": the situation at the moment the player accepts.
-        - "opening": the first scene, with the person who pays, where they are. What they tell, and where to begin.
+        - "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
+        - "hook": the situation at the moment the {(personal ? "character sets out" : "player accepts")}.
+        - "opening": the first scene, {(personal ? "where the character is: the first lead, how they follow it, whom they can talk to, and where to begin. \"people\": the names of those present, or []." : "with the person who pays, where they are. What they tell, and where to begin.")}
         - "scenes": two to four scenes, in order, each leading to the next. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest.
           - "goal": what the character has to learn or do there. "place": a single place, its name; "placeDescription": what is seen there.
           - "notes": instructions for the game master, not a tale: what is there, how people react, two ways to succeed, and what leads to the next scene even after a failure.
           - "people": the names of those present. "clue": what is found there for certain, or "".
           - "checks": one to three likely attempts. "action" in a few words, "success" and "failure": what is learned or what happens, short. "avoidsFight": true when succeeding settles the scene without fighting.
           - "fight": in one scene or two at most; elsewhere "foe" and "followers" are "-", the rest "", and the "notes" speak of nobody armed and ready to fight. "who": what the player would call them, in a few words; "foe": the leader, from the list, of the same kind as "who" (people are never beasts); "followers": those who follow, likewise, or "-"; "leader": the name of the person of "people" who leads them, or ""; "avoid": how to avoid the fight.
-        - "ending": the return to the person who pays. "question": a real choice left to the player, born of the truth found out, with no obvious right answer; "one" and "two": its two ways, a few words each.
+        - "ending": {(personal ? "the goal is reached, where the last scene is: what the character has before them, and what it changes" : "the return to the person who pays")}. "question": a real choice left to the player, born of the truth found out, with no obvious right answer; "one" and "two": its two ways, a few words each.
 
         Rules:
         - Every scene teaches something of the hidden truth. The same fact is told the same way everywhere.
         - Nobody has a name but the people of the quest and of the world. Accuse no one of the world of any wrong.
         - No figure, no sum, no rule: the game engine sets the reward, the difficulties and the number of foes. Write numbers in words.
-        - Decide nothing for the player's character, and invent nothing of their past.
+        - Decide nothing for the player's character, and invent nothing of their past.{(personal ? " What the player confirmed is all that is known of it. Someone close to them is neither dead nor a traitor, unless the brief says so." : "")}
         """);
 
     // ───── Reading ─────

@@ -1,0 +1,84 @@
+@inherits LocalizedComponent
+@* Free play: the goal the player sets their own character. Typed here (or heard in the story), it comes back as a card to read before
+   anything begins: confirmed, corrected in a sentence, or dropped. Out of the story: the GM knows nothing of it until it is confirmed. *@
+
+@if (Game.State is { CanSetGoal: true } state)
+{
+    @if (state.Goal is { } goal)
+    {
+        <section class="panel goal-card" aria-label="@T("Votre but à confirmer", "Your goal to confirm")">
+            <h3>🎯 @T($"Votre but : {goal.Title}", $"Your goal: {goal.Title}")</h3>
+            @if (goal.FirstStepOf is { } larger)
+            {
+                <p class="muted">@T($"Une première étape seulement vers : {larger}", $"Only a first step towards: {larger}")</p>
+            }
+            <p>@goal.Objective</p>
+            <p><strong>@T("Première piste :", "First lead:")</strong> @goal.Lead</p>
+            @if (goal.Assumes.Count > 0)
+            {
+                <p><strong>@T("Ce que la quête suppose de votre personnage :", "What the quest assumes about your character:")</strong></p>
+                <ul>
+                    @foreach (var assumed in goal.Assumes)
+                    {
+                        <li>@assumed</li>
+                    }
+                </ul>
+            }
+            <p class="muted">@T("Ce qui se passe vraiment reste caché : vous le découvrirez en jouant. Personne ne paie ce but ; il rapporte l'expérience d'une quête.",
+                                "What is really going on stays hidden: you will find it out by playing. Nobody pays for this goal; it earns the experience of a quest.")</p>
+            <div class="goal-answers">
+                <button disabled="@Game.Busy" @onclick="() => Game.ProgressAsync(goal.Confirm)"
+                        title="@T("La quête s'écrit en entier (quelques minutes avec un modèle local), puis commence là où est votre personnage.",
+                            "The quest is written in full (a few minutes with a local model), then begins where your character is.")">✔ @T("Confirmer", "Confirm")</button>
+                <button class="secondary" disabled="@Game.Busy" @onclick="() => Game.ProgressAsync(goal.Drop)">✖ @T("Laisser tomber", "Drop it")</button>
+            </div>
+            <div class="player-input">
+                <input @bind="_text" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@Game.Busy" maxlength="@LongestGoal" aria-label="@T("Ce qu'il faut corriger", "What to correct")"
+                       placeholder="@T("À corriger ? Par exemple : c'est ma sœur, pas mon frère", "Something to correct? For example: it is my sister, not my brother")" />
+                <button class="secondary" @onclick="SendAsync" disabled="@CannotSend">@T("Corriger", "Correct")</button>
+            </div>
+        </section>
+    }
+    else if (_open)
+    {
+        <section class="panel goal-card">
+            <p class="muted">@T("Un but que votre personnage se fixe lui-même, sans que personne ne le lui demande. Il vous sera montré avant que rien ne commence.",
+                                "A goal your character sets themselves, with nobody asking for it. It will be shown to you before anything begins.")</p>
+            <div class="player-input">
+                <input @bind="_text" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@Game.Busy" maxlength="@LongestGoal" aria-label="@T("Votre but", "Your goal")"
+                       placeholder="@T("Par exemple : retrouver mon frère", "For example: find my brother")" />
+                <button @onclick="SendAsync" disabled="@CannotSend">@T("Préparer", "Prepare")</button>
+                <button class="secondary" @onclick="() => _open = false" disabled="@Game.Busy">@T("Fermer", "Close")</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <p><button class="secondary small" disabled="@Game.Busy" @onclick="() => _open = true">🎯 @T("Me fixer un but", "Set myself a goal")</button></p>
+    }
+}
+
+@code {
+    /// <summary>Same limit as the engine.</summary>
+    private const int LongestGoal = 1000;
+
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    private bool _open;
+    private string _text = "";
+
+    private bool CannotSend => Game.Busy || string.IsNullOrWhiteSpace(_text);
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Enter" && !CannotSend ? SendAsync() : Task.CompletedTask;
+
+    private async Task SendAsync()
+    {
+        var before = Written;
+        // Kept when the turn fails, or when no brief came of it.
+        if (await Game.SetGoalAsync(_text) && Written != before)
+            (_text, _open) = ("", false);
+    }
+
+    /// <summary>The brief on the card, as text: the same after a correction the author model could not write.</summary>
+    private string? Written => Game.State?.Goal is { } goal ? string.Join('\n', [goal.Title, goal.Objective, goal.Lead, goal.FirstStepOf, .. goal.Assumes]) : null;
+}

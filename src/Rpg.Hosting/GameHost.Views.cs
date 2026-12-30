@@ -55,8 +55,14 @@ public sealed partial class GameHost
             OptionViews(session.Options, engine.Rules, language),
             engine.CanRewriteNarration,
             engine.CanStrikeNarration,
-            engine.Character.PendingChoices?.Optional ?? false);
+            engine.Character.PendingChoices?.Optional ?? false,
+            engine.MaySetGoal,
+            Goal(engine));
     }
+
+    /// <summary>The goal waiting for the player's answer: all of its brief but the hidden truth.</summary>
+    private static PersonalGoalDto? Goal(GameEngine engine) => engine.PersonalGoal is not { Goal: { } goal } brief ? null
+        : new(brief.Title, brief.Objective, goal.Lead, goal.Assumes, goal.FirstStep ? goal.Wish : null, GameEngine.ConfirmGoal, GameEngine.DropGoal);
 
     /// <summary>Every option of a game of these rules, on or off, in the language asked.</summary>
     public static IReadOnlyList<GameOptionDto> OptionViews(GameOptions options, IGameRules rules, Language language) =>

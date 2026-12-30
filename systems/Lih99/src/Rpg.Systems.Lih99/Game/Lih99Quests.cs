@@ -10,7 +10,7 @@ namespace Rpg.Systems.Lih99.Game;
 /// <summary>
 /// LIH99's side of the generic quests (<c>Content/Quests/*.json</c>). Difficulties are the world's, written in the frames: they do not
 /// follow the party. Slots, for a party: <c>bounty</c> and <c>side</c> (sums of money, as texts), <c>grants.bounty</c>, <c>grants.side</c>,
-/// <c>grants.small</c>; and for each fight <c>foes.X</c>, <c>leader.X</c> (the creature leading it), <c>fight.X</c> (its foes in words),
+/// <c>grants.small</c>, <c>grants.goal</c> and <c>grants.way</c> (the bounty's XP in two parts, without its money); and for each fight <c>foes.X</c>, <c>leader.X</c> (the creature leading it), <c>fight.X</c> (its foes in words),
 /// <c>grants.fight.X</c> (its XP, won or avoided: people give none by themselves). A fight's leaders and troops are jobs: outside
 /// labyrinths a monster is of level 1 and hardly ever attacks, so what opposes the party is people.
 /// </summary>
@@ -22,13 +22,16 @@ internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRule
     {
         int level = Math.Max(1, (int)Math.Round(levels.Average()));
         int bounty = SilverPerLevel * level, side = Math.Max(1, bounty / 3);
+        int experience = ExperiencePerLevel * level * levels.Count, way = Math.Max(1, experience / 5);
         var values = new Dictionary<string, JsonNode>(StringComparer.Ordinal)
         {
             ["bounty"] = Money(bounty),
             ["side"] = Money(side),
-            ["grants.bounty"] = new JsonArray(Experience(ExperiencePerLevel * level * levels.Count), Coins(bounty)),
+            ["grants.bounty"] = new JsonArray(Experience(experience), Coins(bounty)),
             ["grants.side"] = new JsonArray(Coins(side)),
-            ["grants.small"] = new JsonArray(Experience(ExperiencePerLevel * level * levels.Count / 2)),
+            ["grants.small"] = new JsonArray(Experience(experience / 2)),
+            ["grants.goal"] = new JsonArray(Experience(experience - way)),
+            ["grants.way"] = new JsonArray(Experience(way)),
         };
         foreach (var fight in frame.Fights)
         {
@@ -39,7 +42,7 @@ internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRule
             values[$"foes.{fight.Id}"] = foes;
             values[$"leader.{fight.Id}"] = leader.Id;
             values[$"fight.{fight.Id}"] = Text(LocalizedText.Create(l => $"{leader.Name[l]} {leader.Level}" + (troop is null ? "" : $" + {count} × {troop.Name[l]} {troop.Level}")));
-            values[$"grants.fight.{fight.Id}"] = new JsonArray(Experience(ExperiencePerLevel * level * levels.Count));
+            values[$"grants.fight.{fight.Id}"] = new JsonArray(Experience(experience));
         }
         return values;
     }

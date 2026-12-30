@@ -189,7 +189,8 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
                     : l.Pick("textes d'origine gardés : ", "original texts kept: ") + OneLine(string.Join(" / ", rewritten.Errors)));
                 break;
             case QuestTailored tailored:
-                Event(AutoPlayEventKind.QuestTailored, (tailored.Whole ? l.Pick("en entier", "in full") : l.Pick("résumé", "brief")) + ", " + (tailored.Title ?? l.Pick("échec", "failed"))
+                Event(AutoPlayEventKind.QuestTailored, (tailored.Whole ? l.Pick("en entier", "in full") : l.Pick("résumé", "brief")) + (tailored.Personal ? l.Pick(", but personnel", ", personal goal") : "")
+                    + (tailored.Title is { } named ? ", " + named : tailored.Personal && tailored.Errors.Count == 0 ? "" : l.Pick(", échec", ", failed"))
                     + l.Pick($", {tailored.Attempts} appel(s)", $", {tailored.Attempts} call(s)") + (tailored.Errors.Count > 0 ? Colon(l) + OneLine(string.Join(" / ", tailored.Errors)) : ""));
                 break;
             case MapWritten map:

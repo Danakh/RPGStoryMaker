@@ -181,6 +181,32 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
+    /// <summary>The player's own goal through the API: shown without its hidden truth, dropped with the engine's option, undone like any turn.</summary>
+    [Fact]
+    public async Task AGoalOfThePlayersOwn_IsShownBeforeItBegins()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        Assert.False(created.CanSetGoal);
+        _models.Answers.Enqueue("""{ "narration": "Un feu s'éteint.", "actions": [ { "type": "change_location", "location": "Le vieux camp", "description": "Des cendres.", "settlement": "hors localité" } ] }""");
+        var started = await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));
+        Assert.Equal((true, null), (started.State.CanSetGoal, started.State.Goal));
+
+        _models.Answers.Enqueue("""
+            { "goal": "retrouver mon frère", "firstStep": true, "title": "Sur les traces de Tam", "objective": "Atteindre la chapelle.", "lead": "Une écharpe dans les cendres.",
+              "assumes": ["Le frère de Thorin s'appelle Tam."], "place": { "name": "La chapelle noyée", "description": "Un clocher." }, "truth": "Tam se cache." }
+            """);
+        var response = await _client.PostAsJsonAsync($"{Games}/{created.Id}/goal", new PlayerInputRequest("Retrouver mon frère."));
+        Assert.DoesNotContain("se cache", await response.Content.ReadAsStringAsync());
+        var goal = (await Read<GameTurnResponse>(response)).State.Goal!;
+        Assert.Equal(("Sur les traces de Tam", "Une écharpe dans les cendres.", "retrouver mon frère"), (goal.Title, goal.Lead, goal.FirstStepOf));
+        Assert.Equal(["Le frère de Thorin s'appelle Tam."], goal.Assumes);
+
+        var dropped = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/progress", new ProgressRequest(goal.Drop)));
+        Assert.Null(dropped.State.Goal);
+        Assert.NotNull((await Read<UndoResponse>(await _client.PostAsync($"{Games}/{created.Id}/undo", null))).State.Goal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"{Games}/{created.Id}/goal", new PlayerInputRequest(" "))).StatusCode);
+    }
+
     /// <summary>The last turns are undone one by one: the roll pending again, the player's text given back, then nothing left.</summary>
     [Fact]
     public async Task TheLastTurns_AreUndone()

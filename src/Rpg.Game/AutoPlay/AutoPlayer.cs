@@ -152,7 +152,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
 
                 // A scene that never ends: the engine moves the story on, as the play page offers it to a player; in town, after a
                 // little slice of life, the player sets off.
-                if ((engine.QuestOffers.Count > 0 ? session.Log.SinceAdventureEnd().Count(e => e is PlayerActed) >= _options.TownInputs + 1 : engine.InTown ? engine.TownInputs >= _options.TownInputs
+                if ((engine.QuestOffers.Count > 0 || engine.PersonalGoal is not null ? session.Log.SinceAdventureEnd().Count(e => e is PlayerActed) >= _options.TownInputs + 1 : engine.InTown ? engine.TownInputs >= _options.TownInputs
                         : _options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter)
                     && engine.ProgressOptions.FirstOrDefault(o => !o.GivesUp) is { } option)
                 {

@@ -63,8 +63,11 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     public IReadOnlyList<Adventure> Offers => State.Offers.Count > 0 && InFreePlay && Here?.Id == State.Settlement
         ? [.. State.Offers.Select(Session.Setting!.FindAdventure).OfType<Adventure>()] : [];
 
+    /// <summary>Quests may be written for this game now.</summary>
+    public bool MayWrite => Options.WriteQuests && InFreePlay && Here is not null && Rules.Quests!.Tailored is not null;
+
     /// <summary>The GM may ask for a quest: the player has spoken, and the last one asked for is not a few turns old.</summary>
-    private bool MayAsk => Options.WriteQuests && InFreePlay && Here is not null && Rules.Quests!.Tailored is not null
+    private bool MayAsk => MayWrite
         && Session.Log.Any(e => e is PlayerActed) && !(State.BriefedAt is { } last && Session.Turn - last < TurnsBetweenBriefs);
 
     /// <summary>
@@ -158,6 +161,13 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         }
     }
 
+    /// <summary>The seed of the next quest written for this game.</summary>
+    public ulong NextSeed() => (ulong)FillRandom().NextInt(1, int.MaxValue);
+
+    /// <summary>Titles of the quests on offer and of those taken: a new one has another.</summary>
+    public IReadOnlyList<string> Known() =>
+        [.. Offers.Select(o => o.Title[Language]), .. State.Taken.Select(t => Session.Setting?.FindAdventure(t)).OfType<Adventure>().Select(a => a.Title[Language])];
+
     private SeededRandomSource FillRandom() => new(Session.Seed ^ (0x9E3779B97F4A7C15UL * (ulong)(State.Filled + 1)));
 
     /// <summary>The variants of the frames already played.</summary>
@@ -167,7 +177,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     private FilledQuest? Make(QuestFrame frame, ResolvedSetting setting, string settlement, SeededRandomSource random, IReadOnlyCollection<string> played, LocalizedText? background)
     {
         IReadOnlyList<int> levels = [.. Party.Living.Select(m => m.Character.Level ?? 1)];
-        var request = new QuestRequest(setting, Session.World, settlement, levels, (ulong)random.NextInt(1, int.MaxValue), $"{Prefix}{frame.Id}-{State.Filled + 1}", played);
+        var request = new QuestRequest(setting, Session.World, settlement, levels, (ulong)random.NextInt(1, int.MaxValue), IdOf(frame.Id, State.Filled + 1), played);
         return QuestFiller.Fill(frame, Rules, request) is not { } quest ? null : background is null ? quest
             : quest with { Adventure = quest.Adventure with { Background = LocalizedText.Create(l => quest.Adventure.Background[l] + " " + background[l]) } };
     }
@@ -198,6 +208,9 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
 
     /// <summary>The quest <paramref name="id"/> was filled for this game and not taken yet: its texts are still the frame's.</summary>
     public bool Untouched(string id) => State.Drawn.ContainsKey(id) && !State.Taken.Contains(id);
+
+    /// <summary>The id of the quest <paramref name="number"/> filled in this game.</summary>
+    public static string IdOf(string frame, int number) => $"{Prefix}{frame}-{number}";
 
     /// <summary>The frame a filled quest comes from; null for any other adventure.</summary>
     public static string? FrameOf(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) && id.LastIndexOf('-') is var end && end > Prefix.Length ? id[Prefix.Length..end] : null;
@@ -395,9 +408,11 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             (State.Settlement, State.Party) = (here.Id, null);
         }
         IReadOnlyList<string> busy = [.. Offers.Where(o => !State.Briefs.ContainsKey(o.Id)).SelectMany(o => o.Npcs).Select(n => n.Name[Language])];
-        IReadOnlyList<string> known = [.. Offers.Select(o => o.Title[Language]), .. State.Taken.Select(Session.Setting.FindAdventure).OfType<Adventure>().Select(a => a.Title[Language])];
-        var id = $"{Prefix}{TailoredQuest.Frame}-{State.Filled + 1}";
-        if (await Engine.QuestWriter.WriteBriefAsync(outputs, id, known, busy, (ulong)FillRandom().NextInt(1, int.MaxValue), cancellationToken) is not { Quest: { } quest, Brief: { } brief })
+        var id = IdOf(TailoredQuest.Frame, State.Filled + 1);
+        var writing = await Engine.QuestWriter.WriteBriefAsync(outputs, id, Known(), busy, NextSeed(), cancellationToken);
+        if (writing is { Personal: true })
+            await PersonalGoals.HearAsync(outputs, cancellationToken);
+        if (writing is not { Quest: { } quest, Brief: { } brief })
             return false;
         Withdraw([.. State.Offers.Where(State.Briefs.ContainsKey)]);
         State.Filled++;
@@ -448,7 +463,8 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         await Applier.GmStepAsync(outputs, new GmCall(Opening: start is null ? Opening.NextAdventure : start.Present.Count > 0 ? Opening.None : Opening.Scene), cancellationToken);
     }
 
-    private async Task BeginAsync(TurnOutputs outputs, Adventure quest, CancellationToken cancellationToken)
+    /// <summary>The chapter ends here and <paramref name="quest"/> begins: written in full when it was only a brief, then presented by the GM.</summary>
+    public async Task BeginAsync(TurnOutputs outputs, Adventure quest, CancellationToken cancellationToken)
     {
         Events.Settle(outputs, leaving: true);
         var recent = Engine.QuestWriter.Recent();

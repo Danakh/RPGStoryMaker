@@ -64,7 +64,7 @@ public sealed class GameTurnLine(string systemId, string gameId, IGameTurnEvents
     }
 
     /// <summary>Plays a turn. What goes wrong is an <see cref="ApiException"/>, whatever the way taken; the player's interruption an <see cref="OperationCanceledException"/>.</summary>
-    /// <param name="argument">The input's text, the progress option, the journey; null for the other turns.</param>
+    /// <param name="argument">The input's text, the progress option, the journey, the goal; null for the other turns.</param>
     public async Task<GameTurnResponse> PlayAsync(GameTurnKind kind, string? argument, CancellationToken ct)
     {
         try
@@ -88,7 +88,7 @@ public sealed class GameTurnLine(string systemId, string gameId, IGameTurnEvents
         }
         object? body = kind switch
         {
-            GameTurnKind.Input => new PlayerInputRequest(argument ?? ""),
+            GameTurnKind.Input or GameTurnKind.Goal => new PlayerInputRequest(argument ?? ""),
             GameTurnKind.Progress => new ProgressRequest(argument ?? ""),
             GameTurnKind.Travel => new TravelRequest(argument ?? ""),
             _ => null,

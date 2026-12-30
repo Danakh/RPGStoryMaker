@@ -36,11 +36,17 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         TurnAsync(language, (l, observer, ct) => Host.StartAsync(system, id, l, ct, observer));
 
     public Task<GameTurnResponse> Input(string system, string id, string text, string language) =>
-        string.IsNullOrWhiteSpace(text)
-            ? throw new HubException(Parse(language).Pick("Texte vide.", "Empty text."))
-            : text.Length > Security.MaxInputLength
-                ? throw new HubException(Parse(language).Pick($"Texte trop long ({Security.MaxInputLength} caractères au plus).", $"Text too long ({Security.MaxInputLength} characters at most)."))
-            : TurnAsync(language, (l, observer, ct) => Host.InputAsync(system, id, text, l, ct, observer));
+        TurnAsync(language, (l, observer, ct) => Host.InputAsync(system, id, Checked(text, l), l, ct, observer));
+
+    public Task<GameTurnResponse> Goal(string system, string id, string text, string language) =>
+        TurnAsync(language, (l, observer, ct) => Host.GoalAsync(system, id, Checked(text, l), l, ct, observer));
+
+    /// <summary>What the player typed, when it may be sent.</summary>
+    private static string Checked(string text, Language l) =>
+        string.IsNullOrWhiteSpace(text) ? throw new HubException(l.Pick("Texte vide.", "Empty text."))
+        : text.Length > Security.MaxInputLength
+            ? throw new HubException(l.Pick($"Texte trop long ({Security.MaxInputLength} caractères au plus).", $"Text too long ({Security.MaxInputLength} characters at most)."))
+        : text;
 
     public Task<GameTurnResponse> Roll(string system, string id, string language) =>
         TurnAsync(language, (l, observer, ct) => Host.RollAsync(system, id, l, ct, observer));

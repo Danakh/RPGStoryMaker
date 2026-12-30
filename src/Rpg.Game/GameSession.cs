@@ -57,6 +57,8 @@ public sealed class QuestState
     public Dictionary<string, IReadOnlyList<string>> Drawn { get; init; } = [];
     /// <summary>The quests written for this game (<see cref="Quests.TailoredQuest"/>), still a brief: on offer, by id.</summary>
     public Dictionary<string, Quests.QuestBrief> Briefs { get; init; } = [];
+    /// <summary>The goal the player set their character (<see cref="Quests.PersonalGoal"/>), as they read it: it waits for their answer.</summary>
+    public Quests.QuestBrief? Goal { get; set; }
     /// <summary>The turn the last one was asked for.</summary>
     public int? BriefedAt { get; set; }
     /// <summary>The quests an event gave, not over yet, by id, with what they change in the world (<see cref="SettingEventOutcome.Generic"/>).</summary>

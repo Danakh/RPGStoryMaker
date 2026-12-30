@@ -50,7 +50,7 @@ public sealed class DemoBackend
     public async Task<GameTurnResponse> PlayAsync(GameTurnKind kind, string systemId, string id, string? argument, Language language,
         IGameTurnEvents events, CancellationToken ct = default)
     {
-        if (kind == GameTurnKind.Input)
+        if (kind is GameTurnKind.Input or GameTurnKind.Goal)
             argument = InProcessApi.CheckInput(argument);
         try
         {

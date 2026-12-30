@@ -82,9 +82,10 @@ public sealed record QuestRewritten(string AdventureId, int Texts, int Attempts,
 
 /// <summary>
 /// The author model was asked for a quest written for this game (<see cref="Quests.QuestAuthor"/>): its brief, or the <paramref name="Whole"/> once accepted.
-/// <paramref name="Title"/> is null when it failed; <paramref name="Errors"/>: what was sent back to it.
+/// <paramref name="Title"/> is null when it failed; <paramref name="Errors"/>: what was sent back to it. <paramref name="Personal"/>: it is a goal of
+/// the character's own (<see cref="Quests.PersonalGoal"/>); without a title nor an error, the author only said so.
 /// </summary>
-public sealed record QuestTailored(string AdventureId, bool Whole, string? Title, int Attempts, IReadOnlyList<string> Errors) : GameEvent;
+public sealed record QuestTailored(string AdventureId, bool Whole, string? Title, int Attempts, IReadOnlyList<string> Errors, bool Personal = false) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
 

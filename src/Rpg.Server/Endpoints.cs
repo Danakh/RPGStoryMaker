@@ -229,6 +229,11 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.SetCompanionTacticsAsync(system, id, companion, request.Tactics, LanguageOf(context)))));
         games.MapPost("/games/{id}/progress", (string system, string id, ProgressRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.ProgressAsync(system, id, request.Option ?? "", LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
+        games.MapPost("/games/{id}/goal", (string system, string id, PlayerInputRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => string.IsNullOrWhiteSpace(request.Text)
+                ? Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick("Texte vide.", "Empty text.")))
+                : request.Text.Length > Security.MaxInputLength ? TooLong(context)
+                : Results.Ok(await host.GoalAsync(system, id, request.Text, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/travel", (string system, string id, TravelRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.TravelAsync(system, id, request.Journey ?? "", LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapGet("/games/{id}/points", (string system, string id, GameHost host, HttpContext context) =>

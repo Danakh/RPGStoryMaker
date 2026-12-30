@@ -11,7 +11,7 @@ namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
 /// The SRD's side of the generic quests (<c>Content/Quests/*.json</c>). Slots, for a party: <c>dc.easy</c>, <c>dc.medium</c>, <c>dc.hard</c>;
-/// <c>bounty</c> and <c>side</c> (sums of money, as texts), <c>grants.bounty</c>, <c>grants.side</c>, <c>grants.small</c>; and for each
+/// <c>bounty</c> and <c>side</c> (sums of money, as texts), <c>grants.bounty</c>, <c>grants.side</c>, <c>grants.small</c>, <c>grants.goal</c> and <c>grants.way</c> (the bounty's XP in two parts, without its money); and for each
 /// fight <c>foes.X</c>, <c>leader.X</c> (the creature leading it), <c>fight.X</c> (its foes in words), <c>grants.avoid.X</c> (its XP).
 /// </summary>
 internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFrame> frames) : IQuestRules, ITailoredQuestRules
@@ -23,6 +23,7 @@ internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFram
         int level = Math.Clamp((int)Math.Round(levels.Average()), 1, 20);
         int low = ChallengeRatings.BudgetPerCharacter[level - 1].Low;
         int bounty = Bounty(level), side = Math.Max(5, bounty / 3 / 5 * 5);
+        int way = Math.Max(1, low / 2 / 5);
         // The world's DCs stay the SRD's, a little higher where high-level characters go.
         int raised = (level - 1) / 4;
         var values = new Dictionary<string, JsonNode>(StringComparer.Ordinal)
@@ -35,6 +36,8 @@ internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFram
             ["grants.bounty"] = new JsonArray(Experience(low / 2), Coins(bounty)),
             ["grants.side"] = new JsonArray(Coins(side)),
             ["grants.small"] = new JsonArray(Experience(low / 4)),
+            ["grants.goal"] = new JsonArray(Experience(low / 2 - way)),
+            ["grants.way"] = new JsonArray(Experience(way)),
         };
         foreach (var fight in frame.Fights)
         {

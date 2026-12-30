@@ -169,6 +169,8 @@ public sealed record EncounterDto(
 /// <param name="Options">The game's options, on or off (<c>POST games/{id}/options</c>).</param>
 /// <param name="ProgressOptions">What the engine offers to move a stalled adventure scene on (<c>POST games/{id}/progress</c>); empty most of the time.</param>
 /// <param name="CanUndo">The last turn can be undone (<c>POST games/{id}/undo</c>).</param>
+/// <param name="CanSetGoal">The player may set their character a goal of their own, or correct <paramref name="Goal"/> (<c>POST games/{id}/goal</c>).</param>
+/// <param name="Goal">That goal, waiting for the player's answer.</param>
 public sealed record GameStateDto(
     string SystemId,
     string Id,
@@ -196,7 +198,18 @@ public sealed record GameStateDto(
     IReadOnlyList<GameOptionDto>? Options = null,
     bool CanRewrite = false,
     bool CanXCard = false,
-    bool ChoicesOptional = false);
+    bool ChoicesOptional = false,
+    bool CanSetGoal = false,
+    PersonalGoalDto? Goal = null);
+
+/// <summary>The goal the player set their own character, as the author model understood it (game language): to be confirmed or dropped with one of <see cref="GameStateDto.ProgressOptions"/>, or corrected.</summary>
+/// <param name="Objective">What is to be reached.</param>
+/// <param name="Lead">What the character has to begin with.</param>
+/// <param name="Assumes">What the quest takes for granted about the character, that the player had not said.</param>
+/// <param name="FirstStepOf">The larger goal this one is only a first step towards; null: it is the whole of it.</param>
+/// <param name="Confirm">Id of the option that confirms it.</param>
+/// <param name="Drop">Id of the option that drops it.</param>
+public sealed record PersonalGoalDto(string Title, string Objective, string Lead, IReadOnlyList<string> Assumes, string? FirstStepOf, string Confirm, string Drop);
 
 /// <summary>Tells the GM's last narration again: <paramref name="XCard"/> = struck with the X card (its subject never comes back), else another telling.</summary>
 public sealed record RewriteRequest(bool XCard);
@@ -231,6 +244,7 @@ public enum GameTurnKind
     Roll,
     Progress,
     Travel,
+    Goal,
 }
 
 /// <summary>

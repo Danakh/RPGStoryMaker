@@ -7,6 +7,10 @@ using Rpg.Localization;
 namespace Rpg.Game.Quests;
 
 /// <summary>What a rule system brings to a quest written for one game (<see cref="TailoredQuest"/>): the closed lists its author picks from.</summary>
+/// <remarks>
+/// Its <see cref="IQuestRules.Values"/> have the slots <c>grants.bounty</c>, <c>grants.side</c> and, for a <see cref="PersonalGoal"/>,
+/// <c>grants.goal</c> and <c>grants.way</c>: together the XP of the bounty, without money, the second for the way chosen in the end.
+/// </remarks>
 public interface ITailoredQuestRules
 {
     /// <summary>What a check may test.</summary>
@@ -43,15 +47,17 @@ public sealed record QuestFoe(string Id, LocalizedText Name, LocalizedText Kind)
 /// <param name="Place">Name of the place of the objective.</param>
 /// <param name="Start">Id of the place where the quest was asked for.</param>
 /// <param name="Levels">The party it is written for: the reward announced does not move.</param>
+/// <param name="Goal">The goal the player set, which this quest answers: then nobody gives it (no <paramref name="Giver"/>) and it starts in <paramref name="GiverPlace"/> all the same; null: someone asks and pays.</param>
 public sealed record QuestBrief(string Title, string Giver, string GiverDescription, string? GiverId, string GiverPlace, string Objective, string Summary,
-    string Place, string PlaceDescription, string Truth, string Start, IReadOnlyList<int> Levels, ulong Seed);
+    string Place, string PlaceDescription, string Truth, string Start, IReadOnlyList<int> Levels, ulong Seed, PersonalGoal? Goal = null);
 
 /// <summary>The whole of a quest whose <see cref="QuestBrief"/> was accepted, as the author model writes it: no figure, no id, nothing of the rules but names of closed lists.</summary>
 public sealed record QuestPlan(string Hook, string Background, IReadOnlyList<PlanPerson> People, PlanOpening Opening, IReadOnlyList<PlanScene> Scenes, PlanEnding Ending);
 
 public sealed record PlanPerson(string Name, string Description, string Attitude, string Secret);
 
-public sealed record PlanOpening(string Title, string Goal, string Notes, IReadOnlyList<PlanCheck> Checks);
+/// <param name="People">Those present, for a goal of the player's own; elsewhere the giver is.</param>
+public sealed record PlanOpening(string Title, string Goal, string Notes, IReadOnlyList<PlanCheck> Checks, IReadOnlyList<string>? People = null);
 
 public sealed record PlanScene(string Title, string Goal, string Place, string PlaceDescription, string Notes, IReadOnlyList<string> People, IReadOnlyList<PlanCheck> Checks, string Clue, PlanFight? Fight);
 
@@ -70,19 +76,26 @@ public sealed record PlanEnding(string Title, string Notes, string Question, str
 /// <summary>
 /// Turns a <see cref="QuestBrief"/> and its <see cref="QuestPlan"/> into a <see cref="QuestFrame"/> made for one game, which
 /// <see cref="QuestFiller"/> fills like any other: difficulties, foes, sums and checks are the engine's. What the player was
-/// told (title, summary, goal, reward, giver) is written here from the brief, never read from the plan.
+/// told (title, summary, goal, reward, giver) is written here from the brief, never read from the plan. A quest that answers a
+/// <see cref="PersonalGoal"/> has no giver and no money: it starts where the character is and ends where the goal is reached, for the XP of any other.
 /// </summary>
 public static class TailoredQuest
 {
     /// <summary>Frame of these quests, in their ids: never rename it (saves).</summary>
     public const string Frame = "tailored";
 
+    /// <summary>Frame of those that answer a <see cref="PersonalGoal"/>: never rename it either.</summary>
+    public const string GoalFrame = "goal";
+
     public const string Nobody = "-";
 
     public const int LeastScenes = 2, MostScenes = 4;
 
     /// <summary>The quest the brief alone gives: it carries the offer, and is played when the whole cannot be written.</summary>
-    public static QuestPlan Outline(QuestBrief brief, Language l) => new(brief.Summary, brief.Truth, [],
+    public static QuestPlan Outline(QuestBrief brief, Language l) => brief.Goal is { } goal ? new(brief.Summary, brief.Truth, [],
+        new(l.Pick("La première piste", "The First Lead"), l.Pick("Suivre la première piste.", "Follow the first lead."), goal.Lead, []),
+        [new(brief.Place, brief.Objective, brief.Place, brief.PlaceDescription, brief.Truth, [], [], "", null)],
+        new(l.Pick("Au bout de la piste", "The End of the Trail"), l.Pick("Le personnage sait enfin ce qu'il en est.", "The character knows at last how things stand."), "", "", "")) : new(brief.Summary, brief.Truth, [],
         new(l.Pick($"La demande de {brief.Giver}", $"{brief.Giver}'s Request"), l.Pick("Savoir ce qui est demandé, et par où commencer.", "Learn what is asked, and where to begin."),
             l.Pick($"{brief.Giver} raconte ce qui se passe et indique le chemin de « {brief.Place} ».", $"{brief.Giver} tells what is going on and shows the way to \"{brief.Place}\"."), []),
         [new(brief.Place, brief.Objective, brief.Place, brief.PlaceDescription, brief.Truth, [], [], "", null)],
@@ -104,9 +117,13 @@ public static class TailoredQuest
     private static QuestFrame FrameOf(QuestBrief brief, QuestPlan plan, ITailoredQuestRules rules, ResolvedSetting setting)
     {
         var foes = rules.Foes(brief.Levels);
-        var people = plan.People.Index().ToDictionary(p => TextKeys.Normalize(p.Item.Name), p => $"quest-person-{p.Index + 1}");
+        // Someone of the world taken into the quest stays who they are: only their secret is the quest's.
+        SettingNpc? OfTheWorld(string name) => setting.Npcs.FirstOrDefault(n => Named(n.Name, name));
+        var people = plan.People.Index().ToDictionary(p => TextKeys.Normalize(p.Item.Name), p => OfTheWorld(p.Item.Name)?.Id ?? $"quest-person-{p.Index + 1}");
+        bool personal = brief.Goal is not null;
         var giver = brief.GiverId ?? "quest-giver";
-        people[TextKeys.Normalize(brief.Giver)] = giver;
+        if (!personal)
+            people[TextKeys.Normalize(brief.Giver)] = giver;
         var fights = new List<QuestFight>();
         var leaders = new Dictionary<string, string>();
         var described = new Dictionary<string, string> { [TextKeys.Normalize(brief.Place)] = brief.PlaceDescription };
@@ -114,28 +131,21 @@ public static class TailoredQuest
 
         var scenes = new JsonArray
         {
-            Scene("start", plan.Opening.Title, plan.Opening.Goal, Then(plan.Opening.Notes,
-                    "La récompense, {bounty}, est fixée et se paie à la fin. Pas de combat ici.", "The reward, {bounty}, is set and paid at the end. No fight here."),
-                new() { ["place"] = brief.GiverPlace, ["npcs"] = new JsonArray(giver), ["checks"] = Checks(plan.Opening.Checks, null), ["exits"] = Exit(0) }),
+            Scene("start", plan.Opening.Title, plan.Opening.Goal, personal
+                    ? Then(plan.Opening.Notes, "Ce but est celui du personnage : personne ne le lui confie ni ne le paie. Pas de combat ici.", "This goal is the character's own: nobody entrusts them with it nor pays for it. No fight here.")
+                    : Then(plan.Opening.Notes, "La récompense, {bounty}, est fixée et se paie à la fin. Pas de combat ici.", "The reward, {bounty}, is set and paid at the end. No fight here."),
+                new() { ["place"] = brief.GiverPlace, ["npcs"] = personal ? Present(plan.Opening.People ?? []) : new JsonArray(giver), ["checks"] = Checks(plan.Opening.Checks, null), ["exits"] = Exit(0) }),
         };
         foreach (var (index, scene) in plan.Scenes.Index())
         {
             var fight = scene.Fight is { } planned && FoeNamed(foes, planned.Foe) is { } foe ? new { Plan = planned, Foe = foe } : null;
             var more = new JsonObject
             {
-                ["npcs"] = new JsonArray([.. scene.People.Select(Person).OfType<string>().Distinct().Select(p => (JsonNode)JsonValue.Create(p))]),
+                ["npcs"] = Present(scene.People),
                 ["checks"] = Checks(scene.Checks, fight?.Plan),
                 ["exits"] = Exit(index + 1),
             };
-            if (PlaceNamed(setting, scene.Place) is { } known)
-                more["place"] = known.Id;
-            else
-            {
-                // The same place in two scenes keeps the description it was first given.
-                if (!described.TryGetValue(TextKeys.Normalize(scene.Place), out var look) || look.Length == 0)
-                    described[TextKeys.Normalize(scene.Place)] = look = scene.PlaceDescription;
-                more["location"] = new JsonObject { ["name"] = Text(scene.Place), ["description"] = Text(look) };
-            }
+            Put(more, scene);
             if (scene.Clue.Trim().Length > 0)
                 more["clues"] = new JsonArray(Text(scene.Clue));
             var notes = Then(scene.Notes, "Pas de combat ici.", "No fight here.");
@@ -144,8 +154,8 @@ public static class TailoredQuest
                 var id = $"step{index + 1}";
                 var who = Clean(set.Plan.Who);
                 var leader = set.Plan.Leader.Trim().Length > 0 ? Person(set.Plan.Leader) : null;
-                // Someone leads one fight, and has the statistics of it.
-                if (leader is not null && (leader == giver || !leaders.TryAdd(leader, id)))
+                // Someone leads one fight, and has the statistics of it; someone of the world has their own.
+                if (leader is not null && (!personal && leader == giver || OfTheWorld(set.Plan.Leader) is not null || !leaders.TryAdd(leader, id)))
                     leader = null;
                 fights.Add(new QuestFight(id, "moderate", [set.Foe.Id], FoeNamed(foes, set.Plan.Followers) is { } followers ? [followers.Id] : null, leader));
                 notes = Then(scene.Notes, $"Pour éviter le combat : {Clean(set.Plan.Avoid)} Il éclate si on les provoque ou si une tentative échoue.",
@@ -164,24 +174,19 @@ public static class TailoredQuest
             scenes.Add(Scene($"step{index + 1}", scene.Title, scene.Goal, notes, more));
         }
 
-        var rewards = new JsonArray(new JsonObject { ["label"] = Text("Objectif atteint, récompense versée", "Objective reached, reward paid"), ["grants"] = "{grants.bounty}" });
-        var end = new JsonObject { ["place"] = brief.GiverPlace, ["npcs"] = new JsonArray(giver), ["plannedRewards"] = rewards };
-        var pay = (Fr: $"Retour auprès de {brief.Giver} (change_location « {giverPlace.French} »), qui paie {{bounty}}.", En: $"Back with {brief.Giver} (change_location \"{giverPlace.English}\"), who pays {{bounty}}.");
         var close = (Fr: "Termine sur un court épilogue puis end_chapter.", En: "End with a short epilogue then end_chapter.");
-        if (Clean(plan.Ending.Question) is { Length: > 0 } question)
-        {
-            foreach (var way in new[] { plan.Ending.One, plan.Ending.Two })
-                rewards.Add(new JsonObject { ["label"] = Text(way), ["grants"] = "{grants.side}", ["choice"] = "side" });
-            pay = (pay.Fr + $" {question} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure.",
-                pay.En + $" {question} The choice is the player's: put the question to them and both ways among your suggestions, before concluding.");
-            end["rewards"] = Text("Un seul des deux paiements de {side}, selon le choix du joueur.", "Only one of the two payments of {side}, depending on the player's choice.");
-        }
-        scenes.Add(Scene("end", plan.Ending.Title, null, Then(plan.Ending.Notes, $"{pay.Fr} {close.Fr}", $"{pay.En} {close.En}"), end));
+        var choice = Clean(plan.Ending.Question);
+        var asked = (Fr: $" {choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure.",
+            En: $" {choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding.");
+        if (personal)
+            EndWhereItIsReached();
+        else
+            EndWithTheGiver();
 
         var cast = new JsonArray();
-        if (brief.GiverId is null)
+        if (brief.GiverId is null && !personal)
             cast.Add(new JsonObject { ["id"] = giver, ["name"] = Text(brief.Giver), ["description"] = Text(brief.GiverDescription), ["attitude"] = "friendly" });
-        foreach (var person in plan.People.Where(p => !WorldState.SameName(p.Name, brief.Giver)))
+        foreach (var person in plan.People.Where(p => (personal || !WorldState.SameName(p.Name, brief.Giver)) && OfTheWorld(p.Name) is null))
         {
             var npc = new JsonObject
             {
@@ -197,26 +202,79 @@ public static class TailoredQuest
 
         return new QuestFrame
         {
-            Id = Frame,
+            Id = personal ? GoalFrame : Frame,
             Fights = fights,
             Adventure = new JsonObject
             {
                 ["title"] = Text(brief.Title),
-                ["summary"] = Then(brief.Summary, "Récompense : {bounty}, payée une fois l'objectif atteint.", "Reward: {bounty}, paid once the objective is reached."),
+                ["summary"] = personal ? Text(brief.Summary) : Then(brief.Summary, "Récompense : {bounty}, payée une fois l'objectif atteint.", "Reward: {bounty}, paid once the objective is reached."),
                 ["hook"] = Text(plan.Hook),
-                ["background"] = Text(plan.Background),
+                ["background"] = Text(string.Join(" ", [Sentence(plan.Background), .. plan.People.Where(p => p.Secret.Trim().Length > 0 && OfTheWorld(p.Name) is not null).Select(p => Sentence($"{p.Name}: {p.Secret}")), .. (brief.Goal?.Assumes ?? []).Select(Sentence)])),
                 ["quest"] = new JsonObject
                 {
                     ["title"] = Text(brief.Title),
-                    ["goal"] = Then(brief.Objective, $"Puis revenir voir {brief.Giver}, qui paiera {{bounty}}.", $"Then return to {brief.Giver}, who will pay {{bounty}}."),
+                    ["goal"] = personal ? Text(brief.Objective) : Then(brief.Objective, $"Puis revenir voir {brief.Giver}, qui paiera {{bounty}}.", $"Then return to {brief.Giver}, who will pay {{bounty}}."),
                 },
-                ["known"] = new JsonArray(giver),
+                ["known"] = personal ? new JsonArray() : new JsonArray(giver),
                 ["npcs"] = cast,
                 ["scenes"] = scenes,
             },
         };
 
-        string? Person(string name) => people.GetValueOrDefault(TextKeys.Normalize(name)) ?? setting.Npcs.FirstOrDefault(n => Named(n.Name, name))?.Id;
+        // The reward and the final choice are back with whoever asked.
+        void EndWithTheGiver()
+        {
+            var rewards = new JsonArray(new JsonObject { ["label"] = Text("Objectif atteint, récompense versée", "Objective reached, reward paid"), ["grants"] = "{grants.bounty}" });
+            var end = new JsonObject { ["place"] = brief.GiverPlace, ["npcs"] = new JsonArray(giver), ["plannedRewards"] = rewards };
+            var pay = (Fr: $"Retour auprès de {brief.Giver} (change_location « {giverPlace.French} »), qui paie {{bounty}}.", En: $"Back with {brief.Giver} (change_location \"{giverPlace.English}\"), who pays {{bounty}}.");
+            if (choice.Length > 0)
+            {
+                foreach (var way in new[] { plan.Ending.One, plan.Ending.Two })
+                    rewards.Add(new JsonObject { ["label"] = Text(way), ["grants"] = "{grants.side}", ["choice"] = "side" });
+                pay = (pay.Fr + asked.Fr, pay.En + asked.En);
+                end["rewards"] = Text("Un seul des deux paiements de {side}, selon le choix du joueur.", "Only one of the two payments of {side}, depending on the player's choice.");
+            }
+            scenes.Add(Scene("end", plan.Ending.Title, Text("Rendre compte et toucher la récompense.", "Report and collect the reward."), Then(plan.Ending.Notes, $"{pay.Fr} {close.Fr}", $"{pay.En} {close.En}"), end));
+        }
+
+        // Nobody waits for the character: the goal is reached where the last scene is, and the XP are those a paid quest gives.
+        void EndWhereItIsReached()
+        {
+            var last = plan.Scenes[^1];
+            var reached = new JsonObject { ["label"] = Text("But atteint", "Goal reached"), ["grants"] = choice.Length > 0 ? "{grants.goal}" : new JsonArray("{grants.goal}", "{grants.way}") };
+            var rewards = new JsonArray(reached);
+            var end = new JsonObject { ["npcs"] = Present(last.People), ["plannedRewards"] = rewards };
+            Put(end, last);
+            var free = (Fr: "Le personnage est toujours là où le but est atteint. Personne ne lui a rien demandé : n'invente ni prime ni récompense.",
+                En: "The character is still where the goal is reached. Nobody asked them for anything: make up no bounty nor reward.");
+            if (choice.Length > 0)
+            {
+                foreach (var way in new[] { plan.Ending.One, plan.Ending.Two })
+                    rewards.Add(new JsonObject { ["label"] = Text(way), ["grants"] = "{grants.way}", ["choice"] = "side" });
+                free = (free.Fr + asked.Fr, free.En + asked.En);
+                end["rewards"] = Text("Une seule des deux issues, selon le choix du joueur.", "Only one of the two ways, depending on the player's choice.");
+            }
+            var goal = choice.Length > 0 ? Text("Décider de la suite.", "Decide what comes of it.") : Text("Conclure.", "Conclude.");
+            scenes.Add(Scene("end", plan.Ending.Title, goal, Then(plan.Ending.Notes, $"{free.Fr} {close.Fr}", $"{free.En} {close.En}"), end));
+        }
+
+        JsonArray Present(IReadOnlyList<string> names) => new([.. names.Select(Person).OfType<string>().Distinct().Select(p => (JsonNode)JsonValue.Create(p))]);
+
+        // The scene's place: the world's, or one of its own.
+        void Put(JsonObject into, PlanScene scene)
+        {
+            if (PlaceNamed(setting, scene.Place) is { } known)
+            {
+                into["place"] = known.Id;
+                return;
+            }
+            // The same place in two scenes keeps the description it was first given.
+            if (!described.TryGetValue(TextKeys.Normalize(scene.Place), out var look) || look.Length == 0)
+                described[TextKeys.Normalize(scene.Place)] = look = scene.PlaceDescription;
+            into["location"] = new JsonObject { ["name"] = Text(scene.Place), ["description"] = Text(look) };
+        }
+
+        string? Person(string name) => people.GetValueOrDefault(TextKeys.Normalize(name)) ?? OfTheWorld(name)?.Id;
 
         // Where people give no XP by themselves, the reward is for the fight as well as for avoiding it.
         JsonObject Settled(string who) => rules.FoesGiveExperience ? Text($"{who} : réglé sans combat", $"{who}: settled without a fight") : Text($"{who} : affaire réglée", $"{who}: settled");
@@ -225,6 +283,7 @@ public static class TailoredQuest
         {
             var (fr, en) = next < plan.Scenes.Count
                 ? ($"Ce que cette scène demande est fait ; la suite est à « {Clean(plan.Scenes[next].Place)} ».", $"What this scene asks is done; what follows is at \"{Clean(plan.Scenes[next].Place)}\".")
+                : personal ? ("L'objectif est atteint.", "The objective is reached.")
                 : ($"L'objectif est atteint, le personnage retourne voir {Clean(brief.Giver)}.", $"The objective is reached, the character goes back to {Clean(brief.Giver)}.");
             return new JsonArray(new JsonObject { ["scene"] = next < plan.Scenes.Count ? $"step{next + 1}" : "end", ["when"] = Text(fr, en) });
         }
@@ -247,11 +306,13 @@ public static class TailoredQuest
 
     internal static QuestDifficulty? Difficulty(string name) => Enum.TryParse<QuestDifficulty>(name, ignoreCase: true, out var difficulty) && Enum.IsDefined(difficulty) ? difficulty : null;
 
-    private static JsonObject Scene(string id, string title, string? goal, JsonObject notes, JsonObject more)
+    private static JsonObject Scene(string id, string title, string goal, JsonObject notes, JsonObject more) => Scene(id, title, Text(goal), notes, more);
+
+    private static JsonObject Scene(string id, string title, JsonObject goal, JsonObject notes, JsonObject more)
     {
         more["id"] = id;
         more["title"] = Text(title);
-        more["goal"] = goal is null ? Text("Rendre compte et toucher la récompense.", "Report and collect the reward.") : Text(goal);
+        more["goal"] = goal;
         more["notes"] = notes;
         return more;
     }
@@ -259,7 +320,7 @@ public static class TailoredQuest
     /// <summary>A text of the author, in the language of the game, then the engine's in both.</summary>
     private static JsonObject Then(string written, string fr, string en) => Text($"{Sentence(written)} {fr}", $"{Sentence(written)} {en}");
 
-    private static string Sentence(string text) => Clean(text) is { Length: > 0 } clean && !".!?…»\"".Contains(clean[^1]) ? clean + "." : Clean(text);
+    internal static string Sentence(string text) => Clean(text) is { Length: > 0 } clean && !".!?…»\"".Contains(clean[^1]) ? clean + "." : Clean(text);
 
     private static JsonObject Text(string written) => Text(Clean(written), Clean(written));
 

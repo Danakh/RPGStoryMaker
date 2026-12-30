@@ -77,6 +77,15 @@ public static class QuestPrompts
         $"{GmPrompts.EngineTag(l)} Quête écrite pour ce que le joueur cherche, « {quest.Title[l]} » : {quest.Summary[l]}{Giver(quest, l)}\nLe personnage est toujours à « {place} », au même moment. Enchaîne sans répéter ce qui vient d'être dit : fais-la proposer maintenant par la personne nommée, qui est là ou arrive, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début. Le joueur n'a rien accepté : « scene » = « {FreeLabel[l]} ». Termine en lui laissant la main.",
         $"{GmPrompts.EngineTag(l)} Quest written for what the player is after, \"{quest.Title[l]}\": {quest.Summary[l]}{Giver(quest, l)}\nThe character is still at \"{place}\", at the same moment. Go on without repeating what was just said: have it offered now by the person named, who is there or arrives, with this exact place, objective and reward, without playing its beginning. The player has accepted nothing: \"scene\" = \"{FreeLabel[l]}\". End by handing the turn to them.");
 
+    /// <summary>The quest answers a goal the player set their character: nobody gave it.</summary>
+    private static bool IsPersonal(Adventure quest) => Engine.QuestDirector.FrameOf(quest.Id) == Quests.TailoredQuest.GoalFrame;
+
+    /// <summary>How the quest came to be the character's.</summary>
+    private static string Taken(Adventure quest, Language l) => IsPersonal(quest) ? l.Pick(
+        $"Le joueur a confirmé le but que son personnage se fixe lui-même, « {quest.Title[l]} » : personne ne le lui demande ni ne le paie, c'est lui qui part de sa propre initiative.",
+        $"The player confirmed the goal their character sets themselves, \"{quest.Title[l]}\": nobody asks them for it nor pays for it, they set out on their own initiative.")
+        : l.Pick($"Le joueur a accepté la quête « {quest.Title[l]} ».", $"The player accepted the quest \"{quest.Title[l]}\".");
+
     /// <summary>Who asks, the first person the summary names; empty for someone the game already knows.</summary>
     private static string Giver(Adventure quest, Language l) =>
         quest.Npcs.Select(n => (Npc: n, At: quest.Summary[l].IndexOf(n.Name[l], StringComparison.Ordinal))).Where(n => n.At >= 0).OrderBy(n => n.At).Select(n => n.Npc).FirstOrDefault() is { } giver
@@ -84,9 +93,9 @@ public static class QuestPrompts
 
     /// <summary>
     /// For the message that starts an accepted quest: its reward is only promised. A giver "with the coins on the table" had the GM
-    /// offer them at once (2026-12-27). Empty when the quest has a single scene.
+    /// offer them at once (2026-12-27). Empty when the quest has a single scene, or pays nothing.
     /// </summary>
-    public static string PaidLater(Adventure quest, Language l) => quest.Scenes[0].IsFinal ? "" : l.Pick(
+    public static string PaidLater(Adventure quest, Language l) => quest.Scenes[0].IsFinal || IsPersonal(quest) ? "" : l.Pick(
         " La récompense annoncée n'est que promise : elle se paie une fois l'objectif atteint, personne ne la remet ni ne la propose maintenant (sauf une avance prévue par les notes).",
         " The announced reward is only promised: it is paid once the objective is reached, nobody hands it over or offers it now (except an advance the notes plan).");
 
@@ -96,8 +105,8 @@ public static class QuestPrompts
     {
         var first = quest.Scenes[0];
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}\nEnchaîne depuis l'instant présent, sans répéter ce qui vient d'être dit ni rien décider à la place du personnage, et présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} Termine en laissant la main au joueur.",
-            $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}\nGo on from the present moment, without repeating what was just said or deciding anything for the character, and present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} End by handing the turn to the player.");
+            $"{GmPrompts.EngineTag(l)} {Taken(quest, l)} {quest.Hook[l]}\nEnchaîne depuis l'instant présent, sans répéter ce qui vient d'être dit ni rien décider à la place du personnage, et présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} {Taken(quest, l)} {quest.Hook[l]}\nGo on from the present moment, without repeating what was just said or deciding anything for the character, and present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} End by handing the turn to the player.");
     }
 
     /// <summary>
@@ -113,15 +122,19 @@ public static class QuestPrompts
         var how = start.Present.Count > 0
             ? l.Pick($"La première scène « {first.Title[l]} » est la suite immédiate de cette conversation : le personnage est toujours à « {start.Place} », avec {people}, au même moment. Ni départ, ni trajet, ni retrouvailles, ni nouvelle présentation, ni change_location, ni create_npc pour {people}. Ce qui a déjà été dit est acquis : ne le fais pas répéter, apporte ce que les notes de la scène contiennent de nouveau.",
                 $"The first scene \"{first.Title[l]}\" goes straight on from this conversation: the character is still at \"{start.Place}\", with {people}, at the same moment. No departure, no journey, no meeting again, no new introduction, no change_location, no create_npc for {people}. What was already said stands: do not have it repeated, bring what is new in the scene's notes.")
+            : IsPersonal(quest) ? l.Pick($"Le personnage est toujours à « {start.Place} », au même moment. Enchaîne sans répéter ce qui a déjà été dit : amène la première piste, puis présente la scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).",
+                $"The character is still at \"{start.Place}\", at the same moment. Go on without repeating what was already said: bring in the first lead, then present the scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).")
             : l.Pick($"Le personnage est toujours à « {start.Place} » et la première scène « {first.Title[l]} » se passe dans la même localité : il ne quitte pas les lieux. Enchaîne depuis l'instant présent, sans répéter ce qui a déjà été dit, mène-le en une phrase à qui l'attend, puis présente la scène à partir de ses notes ({AdventureActions.Setup(first, l)}).",
                 $"The character is still at \"{start.Place}\" and the first scene \"{first.Title[l]}\" happens in the same settlement: they do not leave it. Go on from the present moment, without repeating what was already said, take them in one sentence to whoever awaits them, then present the scene from its notes ({AdventureActions.Setup(first, l)}).");
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}{last}\n{how} Ne décide rien à la place du personnage.{PaidLater(quest, l)} Termine en laissant la main au joueur.",
-            $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}{last}\n{how} Decide nothing for the character.{PaidLater(quest, l)} End by handing the turn to the player.");
+            $"{GmPrompts.EngineTag(l)} {Taken(quest, l)} {quest.Hook[l]}{last}\n{how} Ne décide rien à la place du personnage.{PaidLater(quest, l)} Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} {Taken(quest, l)} {quest.Hook[l]}{last}\n{how} Decide nothing for the character.{PaidLater(quest, l)} End by handing the turn to the player.");
     }
 
     /// <summary>Engine message once a quest, or the written adventure of the game (<paramref name="taken"/> false), is over: free play.</summary>
-    public static string Over(Adventure quest, Language l, bool taken = true) => !taken ? l.Pick(
+    public static string Over(Adventure quest, Language l, bool taken = true) => IsPersonal(quest) ? l.Pick(
+        $"{GmPrompts.EngineTag(l)} La quête « {quest.Title[l]} », le but que le personnage s'était fixé, est terminée ; la partie libre reprend là où il est.",
+        $"{GmPrompts.EngineTag(l)} The quest \"{quest.Title[l]}\", the goal the character had set themselves, is over; free play resumes where they are.") : !taken ? l.Pick(
         $"{GmPrompts.EngineTag(l)} L'aventure « {quest.Title[l]} » est terminée ; la partie devient libre, là où est le personnage.",
         $"{GmPrompts.EngineTag(l)} The adventure \"{quest.Title[l]}\" is over; the game becomes free play, where the character is.") : l.Pick(
         $"{GmPrompts.EngineTag(l)} La quête « {quest.Title[l]} » est terminée et payée ; la partie libre reprend là où est le personnage.",

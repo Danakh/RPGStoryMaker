@@ -112,6 +112,9 @@ public sealed class OpenGame : IAsyncDisposable
     /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
     public Task ProgressAsync(string option) => PlayAsync(GameTurnKind.Progress, option);
 
+    /// <summary>Sets the character a goal of their own, or says what to change in the one shown; false: the turn failed, the text is still to be sent.</summary>
+    public Task<bool> SetGoalAsync(string text) => PlayAsync(GameTurnKind.Goal, text.Trim());
+
     /// <summary>Sets out on a journey of the map; <paramref name="text"/> says it meanwhile, and stays in the input if the turn fails.</summary>
     public Task TravelAsync(string journey, string text) => PlayAsync(GameTurnKind.Travel, journey, typed: text);
 
@@ -203,12 +206,13 @@ public sealed class OpenGame : IAsyncDisposable
     /// </summary>
     private bool RollsByItself => Shown && IsOn("auto-rolls") && State is { IsOver: false, PendingRolls.Count: > 0 };
 
-    /// <summary>Plays a turn, then the rolls it asks for when they are automatic: each a turn of its own, saved and undone like the others.</summary>
-    private async Task PlayAsync(GameTurnKind kind, string? argument = null, string? typed = null)
+    /// <summary>Plays a turn, then the rolls it asks for when they are automatic: each a turn of its own, saved and undone like the others. False: that turn failed, or was interrupted.</summary>
+    private async Task<bool> PlayAsync(GameTurnKind kind, string? argument = null, string? typed = null)
     {
-        bool played = await TurnAsync(ct => _line.PlayAsync(kind, argument, ct), typed);
+        bool done = await TurnAsync(ct => _line.PlayAsync(kind, argument, ct), typed), played = done;
         while (played && !_interrupted && RollsByItself)
             played = await TurnAsync(ct => _line.PlayAsync(GameTurnKind.Roll, null, ct));
+        return done;
     }
 
     /// <summary>Plays a turn, known to <see cref="RunningTurns"/>; false: it failed, or was interrupted.</summary>

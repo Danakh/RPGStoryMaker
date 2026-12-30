@@ -79,6 +79,7 @@ public sealed class GameEngine
         Introduction = new IntroductionWriter(this);
         Town = new TownDirector(this);
         Quests = new QuestDirector(this);
+        PersonalGoals = new PersonalGoalDirector(this);
         QuestWriter = new QuestWriter(this);
         Battlefields = new BattlefieldWriter(this);
         SoloOracle = new SoloOracle(this);
@@ -124,6 +125,7 @@ public sealed class GameEngine
     internal IntroductionWriter Introduction { get; }
     internal TownDirector Town { get; }
     internal QuestDirector Quests { get; }
+    internal PersonalGoalDirector PersonalGoals { get; }
     internal QuestWriter QuestWriter { get; }
     internal BattlefieldWriter Battlefields { get; }
     internal SoloOracle SoloOracle { get; }
@@ -485,6 +487,26 @@ public sealed class GameEngine
     /// <summary>The quests written in advance the character may take where they are, in a free game (no adventure followed); empty otherwise.</summary>
     public IReadOnlyList<Adventure> QuestOffers => Quests.Offers;
 
+    /// <summary>
+    /// In a free game, the player sets their character a goal of their own (<see cref="Quests.PersonalGoal"/>), or says what to change in
+    /// the one they were shown: the author model writes its brief, then <see cref="PersonalGoal"/> waits for their answer, one of the
+    /// <see cref="ProgressOptions"/>. The GM is not called.
+    /// </summary>
+    /// <exception cref="LocalizedException">No goal can be set now (<see cref="MaySetGoal"/>).</exception>
+    public Task<TurnOutcome> SetGoalAsync(string text, CancellationToken cancellationToken = default) => PersonalGoals.SetAsync(text, cancellationToken);
+
+    /// <summary>The <see cref="ProgressOptions"/> that answer <see cref="PersonalGoal"/>.</summary>
+    public const string ConfirmGoal = PersonalGoalDirector.ConfirmOption, DropGoal = PersonalGoalDirector.DropOption;
+
+    /// <summary>Longest goal or correction the player may write (characters).</summary>
+    public const int LongestGoal = PersonalGoalDirector.LongestText;
+
+    /// <summary><see cref="SetGoalAsync"/> is possible now.</summary>
+    public bool MaySetGoal => PersonalGoals.MaySet;
+
+    /// <summary>The brief of the goal the player is to confirm, correct or drop; null when none waits.</summary>
+    public Rpg.Game.Quests.QuestBrief? PersonalGoal => PersonalGoals.Pending;
+
     /// <summary>Quests of a free game completed so far.</summary>
     public int QuestsCompleted => Session.Quests.Taken.Count(Session.CompletedAdventures.Contains);
 
@@ -510,10 +532,12 @@ public sealed class GameEngine
     // ---- Keeping the game in play and its save in step
 
     /// <summary>A new turn of the player begins: what was offered before it is no longer.</summary>
-    internal void OpenTurn()
+    /// <param name="outOfStory">The GM does not answer: what they offered last still stands.</param>
+    internal void OpenTurn(bool outOfStory = false)
     {
         Session.Turn++;
-        Inputs.Close();
+        if (!outOfStory)
+            Inputs.Close();
     }
 
     /// <summary>The turn's outcome, once what the rules have to tell and what the player may do next are known.</summary>

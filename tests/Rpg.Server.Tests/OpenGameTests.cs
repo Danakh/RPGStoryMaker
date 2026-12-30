@@ -76,6 +76,21 @@ public class OpenGameTests
         Assert.Equal(("Model unreachable.", "I travel to Mistmere."), (game.Error, game.Draft));
     }
 
+    /// <summary>A goal is no action of the character: nothing goes through the input, and its own field learns whether to keep the text.</summary>
+    [Fact]
+    public async Task AGoal_IsATurnOfItsOwn_AndSaysWhetherItWasTaken()
+    {
+        var api = new FakeGame(started: true);
+        var game = await api.OpenAsync();
+        game.Draft = "I look around.";
+        Assert.True(await game.SetGoalAsync(" Find my brother. "));
+        api.Next = (_, _) => throw new LocalizedException("Modèle injoignable.", "Model unreachable.");
+        Assert.False(await game.SetGoalAsync("Find my sister."));
+
+        Assert.Equal([(GameTurnKind.Goal, "Find my brother."), (GameTurnKind.Goal, "Find my sister.")], api.Turns);
+        Assert.Equal(("Model unreachable.", "I look around."), (game.Error, game.Draft));
+    }
+
     [Fact]
     public async Task AFailedTurn_GivesTheTextBack_AndTheFightItShowedDidNotHappen()
     {

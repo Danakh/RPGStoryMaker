@@ -217,7 +217,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
         TurnAsync(systemId, id, language, observer, "roll", null, engine => engine.RollAsync(ct));
 
-    /// <summary>One of the turns the web client plays (<paramref name="argument"/>: the input's text, the progress option, the journey).</summary>
+    /// <summary>One of the turns the web client plays (<paramref name="argument"/>: the input's text, the progress option, the journey, the goal).</summary>
     public Task<GameTurnResponse> PlayAsync(GameTurnKind kind, string systemId, string id, string? argument, Language language, CancellationToken ct,
         IGameObserver? observer = null) => kind switch
     {
@@ -226,6 +226,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         GameTurnKind.Roll => RollAsync(systemId, id, language, ct, observer),
         GameTurnKind.Progress => ProgressAsync(systemId, id, argument ?? "", language, ct, observer),
         GameTurnKind.Travel => TravelAsync(systemId, id, argument ?? "", language, ct, observer),
+        GameTurnKind.Goal => GoalAsync(systemId, id, argument ?? "", language, ct, observer),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -287,6 +288,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     /// <summary>The engine moves a stalled adventure scene on (<see cref="GameEngine.ProgressOptions"/>), as the player asked.</summary>
     public Task<GameTurnResponse> ProgressAsync(string systemId, string id, string option, Language language, CancellationToken ct, IGameObserver? observer = null) =>
         TurnAsync(systemId, id, language, observer, "progress", option, engine => engine.ForceProgressAsync(option, ct));
+
+    /// <summary>The player sets their character a goal of their own, or corrects the one they were shown (<see cref="GameEngine.SetGoalAsync"/>).</summary>
+    public Task<GameTurnResponse> GoalAsync(string systemId, string id, string text, Language language, CancellationToken ct, IGameObserver? observer = null) =>
+        TurnAsync(systemId, id, language, observer, "goal", text, engine => engine.SetGoalAsync(text, ct));
 
     /// <summary>The player sets out on a journey of their map (<see cref="GameEngine.JourneyOffers"/>).</summary>
     public Task<GameTurnResponse> TravelAsync(string systemId, string id, string journey, Language language, CancellationToken ct, IGameObserver? observer = null) =>

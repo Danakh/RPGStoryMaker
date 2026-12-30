@@ -1,11 +1,11 @@
 @inherits LocalizedComponent
 @* Commands of the engine on the story: move a scene on, undo, tell again, X card. Not the GM's ideas, set apart on purpose. *@
 
-@if (Game.State is { } state && (state.CanUndo || state.CanRewrite || state.CanXCard || state.ProgressOptions is { Count: > 0 }))
+@if (Game.State is { } state && Options is var options && (state.CanUndo || state.CanRewrite || state.CanXCard || options.Count > 0))
 {
     <div class="engine-commands" title="@T("Commandes du moteur de jeu, en dehors du récit du MJ", "Commands of the game engine, outside the GM's story")">
         <span class="engine-label">⚙ @T("Moteur", "Engine")</span>
-        @if (state.ProgressOptions is { Count: > 0 } options)
+        @if (options.Count > 0)
         {
             @if (options.Any(o => o.Id.StartsWith("town:", StringComparison.Ordinal)))
             {
@@ -49,4 +49,7 @@
 
 @code {
     [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    /// <summary>The engine's options, but those that answer the character's goal: they are on its card (<see cref="PersonalGoalPanel"/>).</summary>
+    private IReadOnlyList<ProgressOptionDto> Options => [.. (Game.State?.ProgressOptions ?? []).Where(o => Game.State?.Goal is not { } goal || o.Id != goal.Confirm && o.Id != goal.Drop)];
 }

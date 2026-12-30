@@ -32,10 +32,24 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
         outputs.Note(new("Une quête s'écrit pour ce que vous cherchez…", "A quest is being written for what you are after…"));
         var request = Request(id, Session.World.CurrentLocation!.Id, known, busy, [.. Party.Living.Select(m => m.Character.Level ?? 1)], seed, null, Recent());
         var writing = await AskAsync(author => QuestAuthor.BriefAsync(author, request, Rules, cancellationToken: cancellationToken));
-        Log(new QuestTailored(id, false, writing.Brief?.Title, writing.Attempts, writing.Errors));
-        if (writing.Quest is not null)
+        Log(new QuestTailored(id, false, writing.Brief?.Title, writing.Attempts, writing.Errors, writing.Personal));
+        if (writing.Quest is not null || writing.Personal)
             return writing;
         outputs.Warn(new($"Aucune quête n'a pu être écrite ({Shown(writing)}).", $"No quest could be written ({Shown(writing)})."));
+        return null;
+    }
+
+    /// <summary>The brief of the goal the player sets their character, or <paramref name="earlier"/> corrected; null when the model fails.</summary>
+    /// <param name="text">What the player typed; null: the latest exchanges say it.</param>
+    public async Task<QuestBrief?> WriteGoalAsync(TurnOutputs outputs, string id, string? text, QuestBrief? earlier, IReadOnlyList<string> known, CancellationToken cancellationToken)
+    {
+        outputs.Note(new("Votre but se prépare : le résumé vous sera montré avant que rien ne commence…", "Your goal is being prepared: its brief will be shown to you before anything begins…"));
+        var request = Request(id, Session.World.CurrentLocationId!, known, [], [.. Party.Living.Select(m => m.Character.Level ?? 1)], Quests.NextSeed(), null, Recent()) with { Wish = text, Earlier = earlier };
+        var writing = await AskAsync(author => QuestAuthor.GoalAsync(author, request, Rules, cancellationToken: cancellationToken));
+        Log(new QuestTailored(id, false, writing.Brief?.Title, writing.Attempts, writing.Errors, Personal: true));
+        if (writing.Brief is { } brief)
+            return brief;
+        outputs.Warn(new($"Votre but n'a pas pu être préparé ({Shown(writing)}).", $"Your goal could not be prepared ({Shown(writing)})."));
         return null;
     }
 
@@ -46,7 +60,7 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
         outputs.Note(new("La quête s'écrit en entier, pour vous seul : cela peut prendre quelques minutes…", "The quest is being written in full, for you alone: this may take a few minutes…"));
         var request = Request(quest.Id, brief.Start, [], [], brief.Levels, brief.Seed, quest, recent);
         var writing = await AskAsync(author => QuestAuthor.WholeAsync(author, request, brief, Rules, cancellationToken: cancellationToken));
-        Log(new QuestTailored(quest.Id, true, writing.Quest is null ? null : brief.Title, writing.Attempts, writing.Errors));
+        Log(new QuestTailored(quest.Id, true, writing.Quest is null ? null : brief.Title, writing.Attempts, writing.Errors, brief.Goal is not null));
         if (writing.Quest is not { } written)
         {
             outputs.Warn(new($"La quête se joue d'après son seul résumé ({Shown(writing)}).", $"The quest is played from its brief alone ({Shown(writing)})."));

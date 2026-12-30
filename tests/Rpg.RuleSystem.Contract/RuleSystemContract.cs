@@ -629,6 +629,165 @@ public abstract class RuleSystemContract
         Assert.DoesNotContain(engine.QuestOffers[1].Title.English, gm.Requests[^1].Messages[^1].Content);
     }
 
+    // ───── A goal the player sets their own character ─────
+
+    private static readonly string Goal = JsonSerializer.Serialize(new
+    {
+        goal = "find my brother",
+        firstStep = false,
+        place = new { name = "The Drowned Chapel", description = "A steeple that comes out of the lake when the water is low." },
+        truth = "Tam hides there, because he saw who sinks the boats.",
+        title = "The Brother's Trail",
+        objective = "Find Tam at the Drowned Chapel.",
+        lead = "A boatman wears Tam's scarf. Ask him where he found it.",
+        assumes = new[] { "The character's brother is called Tam.", "They have not seen each other for two winters." },
+    });
+
+    private async Task<(GameEngine Engine, Rpg.AI.ScriptedProvider Gm, Rpg.AI.ScriptedProvider Author)> InFreePlay(Language language, bool settlement, IEnumerable<string> author, params string[] more)
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), language, 4);
+        session.World.CurrentLocationId = null;
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(settlement
+            ? Action(WorldActions.ChangeLocation, new { location = "The Red Cock", description = "An inn.", settlement = "Dawnvale" })
+            : Action(WorldActions.ChangeLocation, new { location = "The Old Camp", description = "Ashes and stones." }), session.World));
+        var (gm, writer) = (new Rpg.AI.ScriptedProvider([Answer("The evening falls.", QuestPrompts.FreeLabel[language]), .. more]), new Rpg.AI.ScriptedProvider(author));
+        var engine = Writing(session, gm, writer);
+        await engine.StartAsync();
+        return (engine, gm, writer);
+    }
+
+    private GameEngine Writing(GameSession session, Rpg.AI.ILlmProvider gm, Rpg.AI.ILlmProvider author) =>
+        new(session, Rules, new Rpg.AI.ModelSet(gm, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+
+    /// <summary>Typed by the player or heard in the story, the goal is shown to them first; confirmed, it is played to its end with nobody asking nor paying, for the XP of a paid quest.</summary>
+    [Theory]
+    [InlineData(Language.English, true, false)]
+    [InlineData(Language.French, false, false)]
+    [InlineData(Language.English, false, true)]
+    public async Task AGoalOfThePlayersOwn_IsConfirmed_ThenPlayedToItsEnd(Language language, bool settlement, bool heard)
+    {
+        var plan = JsonSerializer.Serialize(PlanOf()).Replace("\"checks\"", "\"people\":[],\"checks\"").Replace("Does Oda learn that it was her brother?", "Does Tam come home?");
+        var (engine, gm, author) = await InFreePlay(language, settlement, heard ? ["""{ "whose": "character" }""", Goal, plan] : [Goal, plan], Answer("Your hand closes on the scarf.", QuestPrompts.AskLabel[language]));
+        var session = engine.Session;
+        int offers = engine.QuestOffers.Count;
+        if (heard)
+            await engine.PlayAsync("I want to find my brother.");
+        else
+            await engine.SetGoalAsync("Find my brother.");
+
+        // The player reads it; the GM knows nothing of it, and nothing has begun.
+        var brief = engine.PersonalGoal!;
+        Assert.Equal(("The Brother's Trail", 2, offers), (brief.Title, brief.Goal!.Assumes.Count, engine.QuestOffers.Count));
+        Assert.Contains("ind my brother.", author.Requests[^1].Messages[^1].Content);
+        Assert.Equal(heard ? 2 : 1, gm.Requests.Count);
+        Assert.Empty(session.World.Facts);
+
+        var saved = GameRepository.Deserialize(GameRepository.Serialize(session));
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var again = walker.Engine = Writing(saved, walker, author);
+        await again.ForceProgressAsync(GameEngine.ConfirmGoal);
+
+        Assert.Null(again.PersonalGoal);
+        Assert.Contains("called Tam", author.Requests[^1].Messages[^1].Content);
+        Assert.Equal(brief.Goal.Assumes, saved.World.Facts.Select(f => f.Text));
+        var quest = again.Adventure!;
+        Assert.Equal(("The Brother's Trail", brief.Summary, brief.Objective), (quest.Title[language], quest.Summary[language], quest.Quest!.Goal[language]));
+        Assert.Equal(["start", "step1", "step2", "end"], quest.Scenes.Select(s => s.Id));
+        Assert.Equal(saved.Quests.Taken, [quest.Id]);
+        Assert.Contains("called Tam", quest.Background[language]);
+        // It ends where the goal is reached.
+        Assert.Equal("The Drowned Chapel", quest.Scenes[^1].Location!.Name[language]);
+        Assert.Equal(3, quest.Scenes[^1].PlannedRewards.Count);
+        Assert.Contains("Does Tam come home?", quest.Scenes[^1].Notes[language]);
+        // Neither a giver nor money anywhere, in either language.
+        Assert.Equal(["Tam Fenn"], quest.Npcs.Select(n => n.Name[language]));
+        Assert.All(quest.Scenes.SelectMany(s => s.PlannedRewards).SelectMany(r => r.Grants), g => Assert.False(Rules.Trade?.MoneyGained(new GmAction(g.GetProperty("type").GetString()!, g)) > 0));
+        Assert.Contains(GameMasterTold(saved), t => t.Contains(language.Pick("personne ne le lui demande", "nobody asks them for it")));
+
+        for (int i = 0; i < 40 && again.QuestsCompleted == 0; i++)
+        {
+            while (saved.PendingRolls.Count > 0)
+                await again.RollAsync();
+            if (again.QuestsCompleted == 0)
+                await again.PlayAsync(saved.Suggestions.FirstOrDefault() ?? "I go on.");
+        }
+        Assert.Equal(1, again.QuestsCompleted);
+        Assert.True(again.MaySetGoal);
+    }
+
+    private static IEnumerable<string> GameMasterTold(GameSession session) =>
+        session.Story.Chapters.SelectMany(c => c.Scenes).SelectMany(s => s.Transcript).Where(e => e.Role == Rpg.Game.Story.TranscriptRole.Engine).Select(e => e.Content);
+
+    /// <summary>The player corrects what they read, as often as they like, or drops it: nothing of it stays.</summary>
+    [Fact]
+    public async Task AGoal_IsCorrected_OrDropped()
+    {
+        var sister = Goal.Replace("The Brother", "The Sister").Replace("Tam", "Ysa");
+        var (engine, gm, author) = await InFreePlay(Language.English, true, [Goal, sister, "{}", "{}", "{}"]);
+        Assert.True(engine.MaySetGoal);
+        engine.Session.Suggestions.Add("Look around.");
+        await engine.SetGoalAsync("Find my brother.");
+        await engine.SetGoalAsync("She is my sister, and her name is Ysa.");
+
+        Assert.Equal("The Sister's Trail", engine.PersonalGoal!.Title);
+        var asked = author.Requests[1].Messages[^1].Content;
+        Assert.Contains("The Brother's Trail", asked);
+        Assert.Contains("She is my sister", asked);
+
+        // A correction the author cannot write leaves the goal as it was.
+        var failed = await engine.SetGoalAsync("Make it harder.");
+        Assert.Contains(failed.Outputs, o => o.Kind == GameOutputKind.Warning);
+        Assert.Equal("The Sister's Trail", engine.PersonalGoal!.Title);
+
+        var offers = engine.QuestOffers.Count;
+        await engine.ForceProgressAsync(GameEngine.DropGoal);
+        // All of it out of the story: what the GM offered last still stands.
+        Assert.Contains("Look around.", engine.Session.Suggestions);
+        Assert.Null(engine.PersonalGoal);
+        Assert.Null(engine.Adventure);
+        Assert.Empty(engine.Session.World.Facts);
+        Assert.Equal(offers, engine.QuestOffers.Count);
+        Assert.Single(gm.Requests);
+        await Assert.ThrowsAsync<LocalizedException>(() => engine.ForceProgressAsync(GameEngine.ConfirmGoal));
+    }
+
+    /// <summary>A figure or too much taken for granted is sent back; during a quest, no goal is set, and the one that waited comes back after it.</summary>
+    [Fact]
+    public async Task AGoal_IsChecked_AndWaitsForFreePlay()
+    {
+        var bad = Goal.Replace("two winters", "2 winters").Replace("\"assumes\":[", "\"assumes\":[" + string.Concat(Enumerable.Range(0, 5).Select(i => $"\"A memory {(char)('a' + i)}.\",")));
+        var (engine, _, author) = await InFreePlay(Language.English, true, [bad, Goal]);
+        await engine.SetGoalAsync("Find my brother.");
+        var errors = author.Requests[1].Messages[^1].Content;
+        Assert.Contains("assumes[6]: no figure", errors);
+        Assert.Contains("assumes: 7 of them", errors);
+        await Assert.ThrowsAsync<LocalizedException>(() => engine.SetGoalAsync("  "));
+
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var again = walker.Engine = Writing(engine.Session, walker, new Rpg.AI.ScriptedProvider([]));
+        Assert.Equal(GameEngine.ConfirmGoal, again.ProgressOptions[0].Id);
+        await again.ForceProgressAsync(again.ProgressOptions.First(o => o.Id.StartsWith("quest:", StringComparison.Ordinal)).Id);
+        Assert.NotNull(again.Adventure);
+        Assert.Equal((false, null), (again.MaySetGoal, again.PersonalGoal));
+        await Assert.ThrowsAsync<LocalizedException>(() => again.SetGoalAsync("Find my brother."));
+        Assert.NotNull(again.Session.Quests.Goal);
+    }
+
+    /// <summary>A goal of the player's own is worth the XP of a paid quest, at any level: no reason to prefer the other.</summary>
+    [Fact]
+    public void AGoal_EarnsTheExperienceOfAPaidQuest()
+    {
+        foreach (var levels in new int[][] { [1], [3, 3], [5, 5, 5], [9], [20, 20] })
+        {
+            var values = Rules.Quests!.Values(Rules.Quests.Frames[0] with { Fights = [] }, levels, new Rpg.Core.Dice.SeededRandomSource(1));
+            GmAction[] Grants(string slot) => [.. values[$"grants.{slot}"].AsArray().Select(g => JsonSerializer.SerializeToElement(g)).Select(g => new GmAction(g.GetProperty("type").GetString()!, g))];
+            int Sum(IEnumerable<GmAction> grants) => grants.Sum(g => g.GetInt("amount") ?? 0);
+            GmAction[] goal = [.. Grants("goal"), .. Grants("way")];
+            Assert.All(goal, g => Assert.True(Rules.Trade!.MoneyGained(g) is null or 0));
+            Assert.Equal(Sum(Grants("bounty").Where(g => Rules.Trade!.MoneyGained(g) is null or 0)), Sum(goal));
+        }
+    }
+
     private static string Opening(string narration, string scene, string quest) => JsonSerializer.Serialize(new
     {
         narration, scene, actions = new[] { new { type = WorldActions.UpdateQuest, title = quest, status = "active", note = "To be done." } },
@@ -749,6 +908,36 @@ public abstract class RuleSystemContract
         await engine.PlayAsync("I report back.");
 
         Assert.Equal(sum, session.Log.Skip(before).OfType<ActionApplied>().Sum(a => a.Action is { } done ? trade.MoneyGained(done) ?? 0 : 0));
+    }
+
+    /// <summary>The author takes someone of the world into the quest: they stay who they are, under either language's name, and the whole is not refused for it (Qwen4, 2026-12-30).</summary>
+    [Theory]
+    [InlineData(Language.English, true)]
+    [InlineData(Language.French, true)]
+    [InlineData(Language.French, false)]
+    public void SomeoneOfTheWorld_PlaysTheirPartInAWrittenQuest(Language language, bool personal)
+    {
+        var world = Rules.Worlds.First(w => w.Npcs.Count > 0);
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), language, 4, setting: new GameSetting { World = world });
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "The Old Camp", description = "Ashes and stones." }), session.World));
+        var here = session.World.CurrentLocationId!;
+        var known = world.Npcs.First(n => n.Name.French.Length > 0);
+        var name = known.Name[language];
+        var brief = new QuestBrief("Title", personal ? "" : "Oda", personal ? "" : "A ferrywoman.", null, here, "Find Tam.", "A lead.", "The Drowned Chapel", "Stones.", "Truth.", here, [1], 7,
+            personal ? new PersonalGoal("find my brother", "A lead.", ["Their brother is called Tam."], false) : null);
+        var foe = Rules.Quests!.Tailored!.Foes([1])[0].Name[language];
+        var plan = TailoredQuest.Outline(brief, language) with
+        {
+            People = [new(name, "Someone else entirely.", "hostile", "Saw Tam leave at night."), new("Tam Fenn", "A thin man.", "friendly", "")],
+            Scenes = [new("Scene", "Goal", "The Drowned Chapel", "Stones", "Notes", [name, "Tam Fenn"], [], "", new("They", name, foe, "-", "words"))],
+        };
+        var quest = TailoredQuest.Make("quest-goal-1", brief, plan, Rules, PlayedWorld.Of(session), session.World)!;
+
+        Assert.Contains(known.Id, quest.Scenes[1].Npcs);
+        Assert.DoesNotContain(quest.Npcs, n => n.Name[language] == name);
+        Assert.Contains(quest.Npcs, n => n.Name[language] == "Tam Fenn");
+        Assert.Null(quest.Scenes[1].Encounters[0].Foes[0].Npc);
+        Assert.Contains("Saw Tam leave at night.", quest.Background[language]);
     }
 
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>
