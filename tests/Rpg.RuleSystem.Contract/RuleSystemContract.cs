@@ -574,7 +574,11 @@ public abstract class RuleSystemContract
         Assert.Equal(3, quest.Scenes[^1].PlannedRewards.Count);
         var fight = Assert.Single(quest.Scenes[2].Encounters);
         Assert.Equal("Tam Fenn", quest.FindNpc(fight.Foes[0].Npc!)!.Name.English);
-        Assert.Single(quest.Scenes[2].PlannedRewards);
+        // The end stays closed until the objective is reached, by a reward of its own beside the fight's.
+        Assert.Equal(2, quest.Scenes[2].PlannedRewards.Count);
+        Assert.True(quest.Scenes[2].PlannedRewards[0].Achieves);
+        Assert.Equal("Find out who rings the bell of the Drowned Chapel", Assert.Single(quest.Tasks).Title.English);
+        Assert.NotNull(Assert.Single(quest.Scenes[2].Exits).Needs);
 
         for (int i = 0; i < 40 && again.QuestsCompleted == 0; i++)
         {
@@ -960,7 +964,7 @@ public abstract class RuleSystemContract
         var quest = again.Adventure!;
         Assert.Equal(["start", "step1", "step2", "end"], quest.Scenes.Select(s => s.Id));
         if (course == TailoredQuest.InOrder)
-            Assert.Empty(quest.Tasks);
+            Assert.Single(quest.Tasks);
         else
         {
             // What the player reads: the author's words, or the scene's title.

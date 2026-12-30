@@ -144,6 +144,7 @@ public static class AdventureActions
             parts.Add(l.Pick($"faites : {over}", $"done: {over}"));
         if (Titles(TaskState.Open) is { Length: > 0 } left)
             parts.Add(AdventureTasks.Enough(adventure, done) ? l.Pick($"c'est assez pour conclure ; encore possible, si le joueur y tient : {left}", $"that is enough to conclude; still possible, if the player cares to: {left}")
+                : adventure.Tasks.Count == 1 ? l.Pick($"à faire : {left}", $"to do: {left}")
                 : l.Pick($"à faire : {left}, dans l'ordre que le joueur veut", $"to do: {left}, in the order the player likes"));
         return l.Pick($" Tâches de la quête, comptées par le moteur, {string.Join(" ; ", parts)}.", $" Tasks of the quest, counted by the engine, {string.Join("; ", parts)}.");
     }
@@ -153,7 +154,10 @@ public static class AdventureActions
     {
         if (adventure.Tasks.Count == 0)
             return;
-        sb.AppendLine(l.Pick(
+        // A single one is the objective itself: no order to speak of.
+        sb.AppendLine(adventure.Tasks.Count == 1 ? l.Pick(
+            "Objectif de la quête, compté par le moteur : il n'est atteint que lorsque sa récompense est donnée (« rewards »), et la fin ne s'ouvre qu'ensuite ; ne le dis pas atteint avant.",
+            "Objective of the quest, counted by the engine: it is reached only once its reward is given (\"rewards\"), and the end opens only then; do not call it reached before.") : l.Pick(
             "Tâches de la quête : le joueur choisit laquelle faire et dans quel ordre ; s'il hésite, rappelle ce qui reste, sans choisir pour lui. Tu ne joues que la scène en cours : une autre tâche se joue dans sa propre scène. Une tâche n'est faite que lorsque sa récompense est donnée (« rewards ») ; ne la dis pas faite avant.",
             "Tasks of the quest: the player chooses which one to do and in what order; if they hesitate, remind them of what is left, without choosing for them. You only play the current scene: another task is played in a scene of its own. A task is done only once its reward is given (\"rewards\"); do not call it done before."));
         var done = AdventureTasks.Done(adventure, progress);

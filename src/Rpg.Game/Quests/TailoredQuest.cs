@@ -97,6 +97,9 @@ public static class TailoredQuest
     /// <summary>The courses of a plan: its scenes one after the other, all of them in the order the player likes, or one of them, whichever they like.</summary>
     public const string InOrder = "inOrder", AnyOrder = "anyOrder", OneWay = "oneWay";
 
+    /// <summary>Id of the only task of a quest played in order: never rename it (saves).</summary>
+    private const string Objective = "objective";
+
     public static IReadOnlyList<string> Courses { get; } = [InOrder, AnyOrder, OneWay];
 
     /// <summary>The quest the brief alone gives: it carries the offer, and is played when the whole cannot be written.</summary>
@@ -157,10 +160,12 @@ public static class TailoredQuest
                 ["exits"] = free ? Ways(index) : Exit(index + 1),
             };
             var rewards = new JsonArray();
-            if (free)
+            // In order, the objective itself is the only task, that of the last scene: the end stays closed until it is reached (Claude Haiku
+            // went back to be paid with the brooch still in the peddler's coat, 2026-12-30).
+            if (free || index == plan.Scenes.Count - 1)
             {
-                more["task"] = $"step{index + 1}";
-                rewards.Add(new JsonObject { ["label"] = Text(TaskOf(scene)), ["grants"] = new JsonArray(), ["achieves"] = true });
+                more["task"] = free ? $"step{index + 1}" : Objective;
+                rewards.Add(new JsonObject { ["label"] = Text(free ? TaskOf(scene) : ObjectiveOf()), ["grants"] = new JsonArray(), ["achieves"] = true });
             }
             Put(more, scene);
             if (scene.Clue.Trim().Length > 0)
@@ -239,8 +244,7 @@ public static class TailoredQuest
                 ["scenes"] = scenes,
             },
         };
-        if (free)
-            written.Adventure["tasks"] = new JsonArray([.. plan.Scenes.Index().Select(s =>
+        written.Adventure["tasks"] = !free ? new JsonArray(new JsonObject { ["id"] = Objective, ["title"] = Text(ObjectiveOf()) }) : new JsonArray([.. plan.Scenes.Index().Select(s =>
             {
                 var task = new JsonObject { ["id"] = $"step{s.Index + 1}", ["title"] = Text(TaskOf(s.Item)) };
                 if (plan.Course == OneWay)
@@ -313,8 +317,13 @@ public static class TailoredQuest
                 ? ($"Ce que cette scène demande est fait ; la suite est à « {Clean(plan.Scenes[next].Place)} ».", $"What this scene asks is done; what follows is at \"{Clean(plan.Scenes[next].Place)}\".")
                 : personal ? ("L'objectif est atteint.", "The objective is reached.")
                 : ($"L'objectif est atteint, le personnage retourne voir {Clean(brief.Giver)}.", $"The objective is reached, the character goes back to {Clean(brief.Giver)}.");
-            return new JsonArray(new JsonObject { ["scene"] = next < plan.Scenes.Count ? $"step{next + 1}" : "end", ["when"] = Text(fr, en) });
+            var exit = new JsonObject { ["scene"] = next < plan.Scenes.Count ? $"step{next + 1}" : "end", ["when"] = Text(fr, en) };
+            if (next == plan.Scenes.Count)
+                exit["needs"] = new JsonObject();
+            return new JsonArray(exit);
         }
+
+        string ObjectiveOf() => Clean(brief.Objective).TrimEnd('.');
 
         string TaskOf(PlanScene scene) => Clean(scene.Task ?? "") is { Length: > 0 } said ? said.TrimEnd('.') : Clean(scene.Title);
 

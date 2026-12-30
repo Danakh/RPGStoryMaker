@@ -557,7 +557,7 @@ public static class QuestAuthor
           - "task" : ce qu'il y a à y faire, en quelques mots, tel que le joueur le lit dans son journal dès le début, sans rien révéler ; "" quand "course" vaut "inOrder".
 
         """)}  - "goal" : ce que le personnage doit y apprendre ou y faire. "place" : un seul lieu, son nom ; "placeDescription" : ce qu'on y voit.
-          - "notes" : des consignes pour le maître du jeu, pas un récit : ce qui s'y trouve, comment les gens réagissent, deux façons de réussir, et ce qui mène à la scène suivante même après un échec.
+          - "notes" : des consignes pour le maître du jeu, pas un récit : ce qui s'y trouve, comment les gens réagissent, deux façons de réussir, et ce qui mène à la scène suivante même après un échec (dans celle où l'objectif est atteint : comment l'atteindre quand même).
           - "people" : les noms des personnes présentes. "clue" : ce qu'on y découvre à coup sûr, ou "".
           - "checks" : une à trois tentatives probables. "action" en quelques mots, "success" et "failure" : ce qui est appris ou ce qui arrive, court. "avoidsFight" : vrai quand réussir règle la scène sans combattre.
           - "fight" : dans une scène ou deux au plus ; ailleurs "foe" et "followers" valent "-", le reste "", et les "notes" n'annoncent aucun homme armé prêt à se battre. "who" : comment le joueur les appellerait, en quelques mots ; "foe" : le meneur, pris dans la liste, de la même nature que "who" (des gens ne sont jamais des bêtes) ; "followers" : ceux qui le suivent, de même, ou "-" ; "leader" : le nom de la personne de "people" qui les mène, ou "" ; "avoid" : comment éviter le combat.
@@ -585,7 +585,7 @@ public static class QuestAuthor
           - "task": what is to be done there, in a few words, as the player reads it in their journal from the start, giving nothing away; "" when "course" is "inOrder".
 
         """)}  - "goal": what the character has to learn or do there. "place": a single place, its name; "placeDescription": what is seen there.
-          - "notes": instructions for the game master, not a tale: what is there, how people react, two ways to succeed, and what leads to the next scene even after a failure.
+          - "notes": instructions for the game master, not a tale: what is there, how people react, two ways to succeed, and what leads to the next scene even after a failure (in the one where the objective is reached: how to reach it all the same).
           - "people": the names of those present. "clue": what is found there for certain, or "".
           - "checks": one to three likely attempts. "action" in a few words, "success" and "failure": what is learned or what happens, short. "avoidsFight": true when succeeding settles the scene without fighting.
           - "fight": in one scene or two at most; elsewhere "foe" and "followers" are "-", the rest "", and the "notes" speak of nobody armed and ready to fight. "who": what the player would call them, in a few words; "foe": the leader, from the list, of the same kind as "who" (people are never beasts); "followers": those who follow, likewise, or "-"; "leader": the name of the person of "people" who leads them, or ""; "avoid": how to avoid the fight.
