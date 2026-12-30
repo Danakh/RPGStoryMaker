@@ -215,7 +215,7 @@ public static class QuestAuthor
         Tu prépares une quête pour une partie de jeu de rôle en solo. Le joueur poursuit quelque chose qu'aucune quête prête n'offre : lis les derniers échanges, trouve ce qu'il cherche (une piste, une rumeur, un souhait) et écris le résumé d'une quête qui y répond. Elle lui sera proposée ; si elle est acceptée, tu l'écriras en entier.
 
         Réponds par un unique objet JSON, tout en français (sauf "whose") :
-        - "whose" : "character" seulement si c'est le personnage qui veut cela pour lui-même, pour une raison à lui (retrouver un proche, une revanche, un rêve, un bien perdu) et que personne n'aurait à le lui demander ni à le payer ; laisse alors "" partout ailleurs. "someone" dans tous les autres cas : du travail, une rumeur, un mystère, un service.
+        - "whose" : "character" seulement si c'est le personnage qui veut cela pour lui-même, pour une raison à lui (retrouver un proche, une revanche, un rêve, un bien perdu) et que personne n'aurait à le lui demander ni à le payer ; laisse alors "" partout ailleurs. "someone" dans tous les autres cas : du travail, une rumeur, un mystère, un service ; et toujours quand il demande si quelqu'un cherche ou veut quelque chose.
         - "title" : court et propre à cette quête.
         - "giver" : la personne qui demande et paiera. Quelqu'un déjà rencontré ici si cela convient (son nom exact), sinon une personne nouvelle avec un nom propre. "description" : métier, allure, façon de parler, en une phrase.
         - "place" : le lieu de l'objectif, un seul (s'il y a plusieurs choses à faire ailleurs, celui de la plus importante). Un lieu connu (son nom exact) ou un lieu nouveau, proche. "description" : ce qu'on y voit.
@@ -233,7 +233,7 @@ public static class QuestAuthor
         You prepare a quest for a solo roleplaying game. The player is after something no ready quest offers: read the latest exchanges, find what they are looking for (a lead, a rumor, a wish) and write the brief of a quest that answers it. It will be offered to them; if they accept, you will write it in full.
 
         Answer with a single JSON object, all in English:
-        - "whose": "character" only if it is the character who wants it for themselves, for a reason of their own (finding someone close, a revenge, a dream, a lost belonging) and nobody would have to ask them for it nor pay for it; then leave "" everywhere else. "someone" in every other case: work, a rumor, a mystery, a favor.
+        - "whose": "character" only if it is the character who wants it for themselves, for a reason of their own (finding someone close, a revenge, a dream, a lost belonging) and nobody would have to ask them for it nor pay for it; then leave "" everywhere else. "someone" in every other case: work, a rumor, a mystery, a favor; and always when they ask whether someone needs or wants something.
         - "title": short, and this quest's own.
         - "giver": who asks and will pay. Someone already met here if it fits (their exact name), else a new person with a proper name. "description": trade, looks, way of speaking, in one sentence.
         - "place": where the objective is, a single place (when there are several things to do elsewhere, that of the most important one). A known one (its exact name) or a new one, nearby. "description": what is seen there.
@@ -366,7 +366,7 @@ public static class QuestAuthor
             return (null, null, unreadable);
         var tailored = rules.Quests!.Tailored!;
         var errors = new List<string>();
-        var texts = new Texts(l, errors);
+        var texts = new Texts(l, errors, spell: true);
         // What a provider without a strict schema leaves out reads as null.
         var people = (read.People ?? []).OfType<PlanPerson>().Where(p => (brief.Goal is not null || !WorldState.SameName(p.Name ?? "", brief.Giver)) && !request.Party.Any(m => WorldState.SameName(m, p.Name ?? ""))).Index()
             .Select(p => new PlanPerson(texts.Take($"people[{p.Index}].name", p.Item.Name, LongestTitle), texts.Take($"people[{p.Index}].description", p.Item.Description, LongestPlanText),
@@ -635,7 +635,8 @@ public static class QuestAuthor
     }
 
     /// <summary>Takes the author's texts one by one, without braces, and notes what is wrong with them.</summary>
-    private sealed class Texts(Language l, List<string> errors)
+    /// <param name="spell">Numbers standing alone are written in words, as asked, rather than sent back: a "3 days ago" in the notes had a whole quest refused three times (2026-12-30).</param>
+    private sealed class Texts(Language l, List<string> errors, bool spell = false)
     {
         public string Take(string at, string? text, int longest)
         {
@@ -648,6 +649,8 @@ public static class QuestAuthor
         public string TakeAny(string at, string? text, int longest)
         {
             var taken = TailoredQuest.Clean(text ?? "");
+            if (spell)
+                taken = NumberWords.SpellOut(taken, l);
             // The sums and the difficulties are the engine's, and any other figure would pass for one of them.
             if (taken.Any(char.IsDigit))
                 errors.Add(l.Pick($"{at} : aucun chiffre, écris les nombres en lettres et aucune somme", $"{at}: no figure, write numbers in words and no sum"));

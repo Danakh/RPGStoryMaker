@@ -899,7 +899,7 @@ public abstract class RuleSystemContract
     [Fact]
     public async Task ASlipInTheWhole_IsNotSentBack()
     {
-        var plan = JsonSerializer.Serialize(PlanOf(objectivePlace: "Chapel of the Drowned Bell")).Replace("[\"Tam Fenn\"]", "[\"Tam Fenn\",\"A lookout\"]").Replace("The bell ringers", "The bell ringers.").Replace("Find a boat.", "").Replace("Hear Oda Fenn out.", "").Replace("She tells of the bell", "").Replace("Oda Fenn listens.", "").Replace("\"only the wind\"", "\"\"").Replace("Keep it quiet", "Keep it quiet: " + new string('x', 180));
+        var plan = JsonSerializer.Serialize(PlanOf(objectivePlace: "Chapel of the Drowned Bell")).Replace("[\"Tam Fenn\"]", "[\"Tam Fenn\",\"A lookout\"]").Replace("The bell ringers", "The bell ringers.").Replace("Find a boat.", "").Replace("Hear Oda Fenn out.", "").Replace("She tells of the bell", "").Replace("Oda Fenn listens.", "").Replace("A boat is missing.", "A boat has been missing for 3 days.").Replace("\"only the wind\"", "\"\"").Replace("Keep it quiet", "Keep it quiet: " + new string('x', 180));
         var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan], Answer("You shake on it.", "The Bell Under the Lake"), "They met.", "They met.", Answer("Oda Fenn unties her boat.", "The Ferry"));
         await engine.PlayAsync("I accept.");
         Assert.Equal(2, author.Requests.Count);
@@ -908,6 +908,7 @@ public abstract class RuleSystemContract
         Assert.Equal(["Learn what is asked, and where to begin.", "The Shore"], engine.Adventure.Scenes.Take(2).Select(s => s.Goal!.English));
         // What the brief says stands in for the notes of the two ends, and a check half written is left out.
         Assert.Contains("shows the way to \"The Drowned Chapel\"", engine.Adventure.Scenes[0].Notes.English);
+        Assert.Contains("missing for three days", engine.Adventure.Scenes[1].Notes.English);
         Assert.Contains("listens to the character's account", engine.Adventure.Scenes[^1].Notes.English);
         Assert.All(engine.Adventure.Scenes, s => Assert.Empty(s.Checks));
         Assert.Equal("Fight: The bell ringers", scene.Encounters[0].Name!.English);
