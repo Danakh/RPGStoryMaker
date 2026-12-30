@@ -201,9 +201,9 @@ public static class AdventureActions
             : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.") + surprise;
     }
 
-    /// <summary>"(récompense « … » atteinte)", which planned outcomes tell the GM.</summary>
+    /// <summary>"(récompense « … » atteinte)", one or several, which planned outcomes tell the GM.</summary>
     private static System.Text.RegularExpressions.Match RewardMention(string outcome) =>
-        System.Text.RegularExpressions.Regex.Match(outcome, @"\s*\((?:récompense|reward)\b[^)]*\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        System.Text.RegularExpressions.Regex.Match(outcome, @"\s*\((?:récompenses?|rewards?)\b[^)]*\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
     /// What a successful planned check establishes, as a fact of the story ("Dire les mots des morts : les morts se

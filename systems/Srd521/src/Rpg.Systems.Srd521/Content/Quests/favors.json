@@ -290,6 +290,10 @@
         ],
         "exits": [
           {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage retourne d'abord voir {burner.name}.", "en": "The character first goes back to see {burner.name}." }
+          },
+          {
             "scene": "heirloom",
             "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
           },
@@ -380,6 +384,10 @@
         ],
         "exits": [
           {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage retourne d'abord voir {widow.name}.", "en": "The character first goes back to see {widow.name}." }
+          },
+          {
             "scene": "charcoal",
             "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
           },
@@ -468,6 +476,10 @@
           }
         ],
         "exits": [
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage retourne d'abord voir {elder.name}.", "en": "The character first goes back to see {elder.name}." }
+          },
           {
             "scene": "charcoal",
             "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }

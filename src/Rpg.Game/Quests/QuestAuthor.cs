@@ -205,9 +205,9 @@ public static class QuestAuthor
         - "whose" : "character" seulement si c'est le personnage qui veut cela pour lui-même, pour une raison à lui (retrouver un proche, une revanche, un rêve, un bien perdu) et que personne n'aurait à le lui demander ni à le payer ; laisse alors "" partout ailleurs. "someone" dans tous les autres cas : du travail, une rumeur, un mystère, un service.
         - "title" : court et propre à cette quête.
         - "giver" : la personne qui demande et paiera. Quelqu'un déjà rencontré ici si cela convient (son nom exact), sinon une personne nouvelle avec un nom propre. "description" : métier, allure, façon de parler, en une phrase.
-        - "place" : le lieu de l'objectif, un seul. Un lieu connu (son nom exact) ou un lieu nouveau, proche. "description" : ce qu'on y voit.
+        - "place" : le lieu de l'objectif, un seul (s'il y a plusieurs choses à faire ailleurs, celui de la plus importante). Un lieu connu (son nom exact) ou un lieu nouveau, proche. "description" : ce qu'on y voit.
         - "truth" : pour le maître du jeu seulement. Ce qui se passe vraiment, qui en est la cause et pourquoi, et la surprise que le joueur découvrira. En deux ou trois phrases.
-        - "objective" : une phrase, une chose précise à faire ou à rapporter, dont on sait sans hésiter si elle est faite. Rien de la vérité cachée.
+        - "objective" : une phrase, ce qu'il y a de précis à faire ou à rapporter, dont on sait sans hésiter si c'est fait. Le plus souvent une seule chose ; deux à quatre choses du même ordre, chacune dans un lieu à elle, quand c'est ce que le joueur cherche (trois ingrédients, trois témoins) : nomme-les toutes, ne les réduis pas à une seule. S'il veut choisir sa façon de faire (par la ruse, par la force), dis le but et que la façon est à son choix. Rien de la vérité cachée.
         - "summary" : ce qui est annoncé, en deux phrases, à la troisième personne : qui demande (son nom), quoi, où. Rien de la vérité cachée.
 
         Règles :
@@ -223,9 +223,9 @@ public static class QuestAuthor
         - "whose": "character" only if it is the character who wants it for themselves, for a reason of their own (finding someone close, a revenge, a dream, a lost belonging) and nobody would have to ask them for it nor pay for it; then leave "" everywhere else. "someone" in every other case: work, a rumor, a mystery, a favor.
         - "title": short, and this quest's own.
         - "giver": who asks and will pay. Someone already met here if it fits (their exact name), else a new person with a proper name. "description": trade, looks, way of speaking, in one sentence.
-        - "place": where the objective is, a single place. A known one (its exact name) or a new one, nearby. "description": what is seen there.
+        - "place": where the objective is, a single place (when there are several things to do elsewhere, that of the most important one). A known one (its exact name) or a new one, nearby. "description": what is seen there.
         - "truth": for the game master only. What is really going on, who is behind it and why, and the surprise the player will find out. In two or three sentences.
-        - "objective": one sentence, one precise thing to do or bring back, which is plainly done or not. Nothing of the hidden truth.
+        - "objective": one sentence, what precisely is to be done or brought back, which is plainly done or not. Most often a single thing; two to four things of a kind, each in a place of its own, when that is what the player is after (three ingredients, three witnesses): name them all, do not cut them down to one. If they want to choose how to go about it (by cunning, by force), say the aim, and that the way is theirs to choose. Nothing of the hidden truth.
         - "summary": what is announced, in two sentences, in the third person: who asks (their name), what, where. Nothing of the hidden truth.
 
         Rules:
@@ -547,7 +547,7 @@ public static class QuestAuthor
         Réponds par un unique objet JSON, tout en français (sauf les valeurs imposées) :
         - "background" : pour le maître du jeu, la vérité complète : qui a fait quoi, pourquoi, et ce qui arrivera si personne n'agit.
         {(personal ? "" : """
-        - "course" : comment les scènes s'enchaînent. "inOrder" : chacune mène à la suivante. "anyOrder" : l'objectif demande plusieurs choses (trois objets, trois témoins, trois lieux), le joueur les fait dans l'ordre qu'il veut, toutes. "oneWay" : chaque scène est une façon différente d'atteindre tout l'objectif (par la ruse, par la force, par quelqu'un qui aide), le joueur en choisit une et une seule suffit. Prends ce qui va à l'objectif.
+        - "course" : comment les scènes s'enchaînent. "inOrder" : chacune mène à la suivante. "anyOrder" : l'objectif demande plusieurs choses (trois objets, trois témoins, trois lieux), le joueur les fait dans l'ordre qu'il veut, toutes. "oneWay" : chaque scène est une façon différente d'atteindre tout l'objectif (par la ruse, par la force, par quelqu'un qui aide), le joueur en choisit une et une seule suffit ; ce qu'il faut savoir pour choisir est dit dans "opening". Prends ce qui va à l'objectif et à ce que le joueur a dit vouloir : s'il veut choisir sa façon de faire, ou si le résumé la laisse ouverte, c'est "oneWay" ; s'il y a plusieurs choses à réunir, "anyOrder".
 
         """)}- "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
         - "hook" : la situation au moment où le {(personal ? "personnage se met en route" : "joueur accepte")}.
@@ -575,7 +575,7 @@ public static class QuestAuthor
         Answer with a single JSON object, all in English:
         - "background": for the game master, the whole truth: who did what, why, and what will happen if nobody acts.
         {(personal ? "" : """
-        - "course": how the scenes follow one another. "inOrder": each leads to the next. "anyOrder": the objective asks for several things (three objects, three witnesses, three places), the player does them in the order they like, all of them. "oneWay": each scene is a different way to reach the whole objective (by cunning, by force, through someone who helps), the player picks one and one is enough. Take what suits the objective.
+        - "course": how the scenes follow one another. "inOrder": each leads to the next. "anyOrder": the objective asks for several things (three objects, three witnesses, three places), the player does them in the order they like, all of them. "oneWay": each scene is a different way to reach the whole objective (by cunning, by force, through someone who helps), the player picks one and one is enough; what they need to know to pick is told in "opening". Take what suits the objective and what the player said they want: if they want to choose how to go about it, or the brief leaves the way open, it is "oneWay"; if there are several things to gather, "anyOrder".
 
         """)}- "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
         - "hook": the situation at the moment the {(personal ? "character sets out" : "player accepts")}.

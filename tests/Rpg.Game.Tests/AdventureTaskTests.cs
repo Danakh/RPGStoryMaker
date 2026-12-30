@@ -100,7 +100,7 @@ public class AdventureTaskTests
         // The end is not in sight: two others are left, whatever is done here.
         Assert.Equal(["Well", "Mill", "Tower"], Scenes(engine));
         var outcome = await engine.PlayAsync("I take the bell and go to the mill");
-        Assert.Contains(outcome.Outputs, o => o.Text.English == "Task done: \"Find the well bell\". Left: \"Find the mill bell\", \"Find the tower bell\".");
+        Assert.Contains(outcome.Outputs, o => o.Text.English == "Task done: Find the well bell. Left: Find the mill bell; Find the tower bell.");
         Assert.Equal(["Mill", "Tower"], Scenes(engine));
         var prompt = provider.Requests[^1].Messages[0].Content;
         Assert.Contains("- Find the well bell [done]", prompt);

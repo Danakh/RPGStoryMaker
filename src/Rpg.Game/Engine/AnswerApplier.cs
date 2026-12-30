@@ -224,8 +224,8 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         var (adventure, done) = (Adventure!, AdventureTasks.Done(Adventure!, Session.Adventure!));
         var left = adventure.Tasks.Where(t => AdventureTasks.StatusOf(adventure, t, done) == TaskState.Open).ToList();
         bool enough = AdventureTasks.Enough(adventure, done);
-        var note = LocalizedText.Create(l => l.Pick($"Tâche accomplie : « {task.Title[l]} ».", $"Task done: \"{task.Title[l]}\".")
-            + (left.Count == 0 ? "" : l.Pick($" {(enough ? "C'est assez ; encore possible" : "Reste")} : {string.Join(", ", left.Select(t => $"« {t.Title[l]} »"))}.", $" {(enough ? "That is enough; still possible" : "Left")}: {string.Join(", ", left.Select(t => $"\"{t.Title[l]}\""))}.")));
+        var note = LocalizedText.Create(l => l.Pick($"Tâche accomplie : {task.Title[l]}.", $"Task done: {task.Title[l]}.")
+            + (left.Count == 0 ? "" : l.Pick($" {(enough ? "C'est assez ; encore possible" : "Reste")} : {string.Join(" ; ", left.Select(t => t.Title[l]))}.", $" {(enough ? "That is enough; still possible" : "Left")}: {string.Join("; ", left.Select(t => t.Title[l]))}.")));
         answer.Tell(note);
         Log(new ActionApplied(EngineActions.TaskDone, note));
     }

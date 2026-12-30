@@ -68,6 +68,7 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 | Problem | Model | Lead |
 |---|---|---|
 | Rephrases the player's question without giving the NPC's answer | Qwen3-14B | Instruction "a questioned NPC answers" in the reminder; safety net if the narration holds no line of dialogue? |
+| A written quest whose scenes are in order: the GM takes the exit "what this scene asks is done" while the brooch is still in the peddler's coat; the final scene has nothing left to play, is over after 10 inputs, and the adventure counts as completed, its quest still active and unpaid | Haiku (1 of 5 quests in order, 2026-12-30) | The tasks do not have it: a way that needs one stays closed until its reward is named. The last scene before the end of a written quest could be a task too |
 | Withholds a clue the scene says is "given freely" | Qwen3-14B | Mark free clues in the content, remind them until given |
 | Departure narration that already describes the next place, differently from its notes | Qwen3-14B | The adventure reminder already says to stop at the departure; strengthen if it persists |
 | Planned outcome of a check not respected (narrates the opposite of the result or of the `PlannedOutcome`) | Qwen3-14B | Safety net on the narration that follows a planned check? |

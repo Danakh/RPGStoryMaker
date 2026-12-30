@@ -77,6 +77,17 @@ public sealed partial class GenericQuestTests
                 Assert.True(drawn.Contains($"{id}/{pool}/{i}") || entries[i]["terrains"] is not null, $"{id}/{pool}/{i} is never drawn.");
     }
 
+    /// <summary>An outcome that reaches two rewards says so to the GM only: the fact kept of it, which the player reads, does not (played with Haiku, 2026-12-30).</summary>
+    [Fact]
+    public void TheFactOfASuccess_NamesNoReward()
+    {
+        var quest = QuestFiller.Fill(Frame("captive"), Rules, Request("highcairn", [3], 3))!.Adventure;
+        var progress = AdventureProgress.Start(quest);
+        progress.SceneId = "gate";
+        foreach (var l in Languages.All)
+            Assert.DoesNotContain("(", AdventureActions.SuccessFact(quest, progress, quest.FindScene("gate")!.Checks[0].Action[l], l)!);
+    }
+
     /// <summary>Played with their fights avoided: every task done, one way only, or two voices out of three before the third is offered no more.</summary>
     [Theory]
     [InlineData("keys", 3, 5)]
