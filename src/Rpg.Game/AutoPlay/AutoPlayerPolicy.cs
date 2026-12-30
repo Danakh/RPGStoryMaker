@@ -121,10 +121,10 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
     private static string? ExitInput(GameEngine engine, HashSet<string> sent, Func<string, bool> refused)
     {
         if (engine.Adventure is not { } adventure || engine.Session.Adventure is not { Completed: false } progress
-            || adventure.FindScene(progress.SceneId) is not { } scene)
+            || adventure.FindScene(progress.SceneId) is null)
             return null;
         var l = engine.Session.Language;
-        return scene.Exits
+        return Adventures.AdventureTasks.WithinReach(adventure, progress)
             .Select(e => adventure.FindScene(e.Scene)?.Title[l])
             .OfType<string>()
             .Select(title => l.Pick($"Je me mets en route : {title}.", $"I set out: {title}."))

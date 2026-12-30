@@ -848,6 +848,8 @@ public static class PlayCommands
                     foreach (var quest in journal.Quests)
                     {
                         Console.WriteLine($"- {quest.Title} ({WorldActions.Label(quest.Status)[l]})");
+                        foreach (var task in quest.Tasks)
+                            Console.WriteLine($"    {TaskLine(task, l)}");
                         foreach (var note in quest.Notes.Concat(quest.Facts))
                             Console.WriteLine($"    • {note}");
                     }
@@ -874,6 +876,8 @@ public static class PlayCommands
         }
     }
 
+    private static string TaskLine(JournalTask task, Language l) => $"{(task.State == TaskState.Open ? "[ ]" : task.State == TaskState.Done ? "[x]" : "[-]")} {task.Title} ({task.StateLabel[l]})";
+
     /// <summary>What the player knows of the world (<see cref="PlayerKnowledge"/>): when it is, the places and NPCs of the glossary, the quests.</summary>
     private static string DescribeKnown(GameSession session, Language l)
     {
@@ -885,6 +889,8 @@ public static class PlayCommands
         foreach (var quest in journal.Quests)
         {
             sb.AppendLine($"- {quest.Title} ({WorldActions.Label(quest.Status)[l]})");
+            foreach (var task in quest.Tasks)
+                sb.AppendLine($"    {TaskLine(task, l)}");
             foreach (var line in quest.Notes.Concat(quest.Facts))
                 sb.AppendLine($"    • {line}");
         }

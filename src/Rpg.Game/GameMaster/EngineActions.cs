@@ -41,6 +41,9 @@ public static class EngineActions
     /// <summary>Not a GM action: by when the adventure that begins must be done.</summary>
     public const string Deadline = "deadline";
 
+    /// <summary>A task of the adventure done (<see cref="Adventures.AdventureTask"/>).</summary>
+    public const string TaskDone = "task_done";
+
     /// <summary>The conditions an opening starts in (<see cref="OpeningConditions"/>).</summary>
     public const string Opening = "opening";
 

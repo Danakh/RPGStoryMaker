@@ -40,6 +40,9 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>Player inputs since the current adventure scene started (or the adventure, for its first scene).</summary>
     public int AdventureSceneInputs() => Session.Log.SinceAdventureScene().Count(e => e is PlayerActed);
 
+    /// <summary>The way from the current scene to <paramref name="next"/> is open: always, without tasks (<see cref="AdventureTasks"/>).</summary>
+    public bool IsOpen(AdventureScene next) => Adventure is not { Tasks.Count: > 0 } || AdventureTasks.OpenExits(Adventure, Session.Adventure!).Any(e => e.Scene == next.Id);
+
     /// <summary>
     /// Ends the current story scene (and the chapter if the GM ended it too), moves the adventure to <paramref name="next"/>
     /// and has the GM present it with its notes.
@@ -192,6 +195,9 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     private void ForgoRewards()
     {
         if (Adventure is null || Session.Adventure is not { } progress)
+            return;
+        // A scene whose task is still to do is left for a while only: what it holds waits for the character.
+        if (AdventureTasks.OpenTask(Adventure, progress, Adventure.FindScene(progress.SceneId)!) is not null)
             return;
         var left = AdventureActions.AvailableRewards(Adventure, progress).ToList();
         if (left.Count == 0)

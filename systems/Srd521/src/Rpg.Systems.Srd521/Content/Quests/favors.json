@@ -1,0 +1,505 @@
+// Generic quest made of quests: three members of the council, a favor each (two scenes, their own people), in the order the player likes; two are enough (needs, count 2).
+// The favors: a clearing to make safe (beasts), a keepsake in pawn (talk), a boundary stone (inquiry). What the council votes on is the twist.
+{
+  "id": "favors",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": {
+    "giver": { "at": "start", "pool": "host" }
+  },
+  "fights": [
+    { "id": "clearing", "strength": "moderate", "distance": "near", "pool": "beast" }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Ambroise Vernet", "en": "Ambrose Verney" },
+        "description": { "fr": "Porte les affaires de l'endroit devant le conseil ; chapeau à la main, espoir tenace.", "en": "Brings the affairs of the place before the council; hat in hand, stubborn hope." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Séverine Marlot", "en": "Severine Marlow" },
+        "description": { "fr": "Porte les affaires de l'endroit devant le conseil ; carnet plein de ratures, démarche pressée.", "en": "Brings the affairs of the place before the council; a notebook full of crossings-out, a hurried step." }
+      }
+    ],
+    "burner": [
+      {
+        "name": { "fr": "Guénolé Brasier", "en": "Gwenole Ember" },
+        "description": { "fr": "Fait du charbon de bois et siège au conseil ; visage noirci, mots rares.", "en": "Burns charcoal and sits on the council; a blackened face, few words." }
+      },
+      {
+        "name": { "fr": "Rosalie Fumat", "en": "Rosalie Smoke" },
+        "description": { "fr": "Fait du charbon de bois et siège au conseil ; sourcils roussis, rire bref.", "en": "Burns charcoal and sits on the council; singed eyebrows, a short laugh." }
+      }
+    ],
+    "widow": [
+      {
+        "name": { "fr": "Adélaïde Montreux", "en": "Adelaide Mountroy" },
+        "description": { "fr": "A perdu son mari et gardé son siège au conseil ; robe noire, dos très droit.", "en": "Lost her husband and kept his seat on the council; a black dress, a very straight back." }
+      },
+      {
+        "name": { "fr": "Honorine Castel", "en": "Honora Castle" },
+        "description": { "fr": "A perdu son mari et gardé son siège au conseil ; voilette, voix de commandement.", "en": "Lost her husband and kept his seat on the council; a small veil, a commanding voice." }
+      }
+    ],
+    "pawn": [
+      {
+        "name": { "fr": "Oscar Trébuchet", "en": "Oscar Scales" },
+        "description": { "fr": "Prête sur gages et ne perd jamais un reçu ; lunettes épaisses, doigts agiles.", "en": "Lends against pledges and never loses a receipt; thick spectacles, nimble fingers." }
+      },
+      {
+        "name": { "fr": "Nine Lacaze", "en": "Nina Case" },
+        "description": { "fr": "Prête sur gages et ne perd jamais un reçu ; tiroirs étiquetés, sourire de comptoir.", "en": "Lends against pledges and never loses a receipt; labeled drawers, a shopkeeper's smile." }
+      }
+    ],
+    "elder": [
+      {
+        "name": { "fr": "Médard Tilleul", "en": "Medard Lindon" },
+        "description": { "fr": "Le plus grand âge du conseil ; canne noueuse, oreille dure.", "en": "The greatest age on the council; a gnarled cane, hard of hearing." }
+      },
+      {
+        "name": { "fr": "Philomène Aubert", "en": "Philomena Albert" },
+        "description": { "fr": "Le plus grand âge du conseil ; tricot éternel, dit ce qui lui plaît.", "en": "The greatest age on the council; everlasting knitting, says what comes to mind." }
+      }
+    ],
+    "beast": [
+      {
+        "what": { "fr": "des loups", "en": "wolves" },
+        "trace": { "fr": "des os rongés et des touffes de poil gris", "en": "gnawed bones and tufts of gray fur" },
+        "fear": { "fr": "le feu et le bruit les font reculer, et une carcasse les occupe", "en": "fire and noise drive them back, and a carcass keeps them busy" },
+        "leaders": ["wolf", "dire-wolf", "worg", "winter-wolf"],
+        "troops": ["wolf", "dire-wolf", "worg", "winter-wolf"]
+      },
+      {
+        "what": { "fr": "des araignées énormes", "en": "enormous spiders" },
+        "trace": { "fr": "des toiles épaisses comme des draps", "en": "webs as thick as sheets" },
+        "fear": { "fr": "elles craignent la flamme et ne quittent guère leurs toiles", "en": "they fear flame and hardly leave their webs" },
+        "leaders": ["giant-wolf-spider", "giant-spider", "phase-spider"],
+        "troops": ["giant-wolf-spider", "giant-spider", "phase-spider"]
+      },
+      {
+        "what": { "fr": "des sangliers furieux", "en": "furious boars" },
+        "trace": { "fr": "de la terre retournée et des troncs entaillés", "en": "churned earth and gashed trunks" },
+        "fear": { "fr": "ils ne chargent que ce qui s'approche de leur bauge", "en": "they only charge what comes near their wallow" },
+        "leaders": ["boar", "giant-boar"],
+        "troops": ["boar", "giant-boar"]
+      }
+    ],
+    "keepsake": [
+      {
+        "what": { "fr": "une bague de fiançailles", "en": "an engagement ring" }
+      },
+      {
+        "what": { "fr": "une montre gravée", "en": "an engraved watch" }
+      },
+      {
+        "what": { "fr": "un livre d'heures enluminé", "en": "an illuminated book of hours" }
+      }
+    ],
+    "twist": [
+      {
+        "cause": { "fr": "accueillir des familles chassées de chez elles par la guerre", "en": "taking in families driven from their homes by war" },
+        "truth": { "fr": "Le conseil craint pour ses greniers. {elder.name} a vu le jour sur la route, dans une famille chassée elle aussi, et ne l'a jamais dit.", "en": "The council fears for its granaries. {elder.name} came into the world on the road, in a family driven out as well, and has never said so." },
+        "choice": { "fr": "Conseiller de loger les familles chez l'habitant, au risque des querelles : les familles offrent {side}. Conseiller de leur donner les terres en friche, à l'écart : {giver.name}, qui n'aura rien à négocier, verse {side}.", "en": "Advise lodging the families with the people of the place, at the risk of quarrels: the families offer {side}. Advise giving them the fallow land, apart: {giver.name}, left with nothing to negotiate, gives {side}." },
+        "one": { "fr": "Familles logées chez l'habitant", "en": "Families lodged with the people" },
+        "two": { "fr": "Terres en friche données", "en": "Fallow land given" }
+      },
+      {
+        "cause": { "fr": "rouvrir la vieille mine, fermée depuis un éboulement", "en": "reopening the old mine, closed since a cave-in" },
+        "truth": { "fr": "L'éboulement n'était pas un accident du sort : on avait économisé sur les étais. Les trois voix le savent, et chacune croit être la seule.", "en": "The cave-in was no stroke of fate: money had been saved on the props. All three voices know it, and each believes to be alone in it." },
+        "choice": { "fr": "Obtenir la réouverture tout de suite : les mineurs sans travail se cotisent pour {side}. Exiger d'abord de nouveaux étais, et des mois d'attente : {giver.name} approuve et verse {side}.", "en": "Get the mine reopened at once: the miners out of work chip in for {side}. Demand new props first, and months of waiting: {giver.name} approves and gives {side}." },
+        "one": { "fr": "Mine rouverte sans attendre", "en": "Mine reopened at once" },
+        "two": { "fr": "Étais refaits d'abord", "en": "Props rebuilt first" }
+      },
+      {
+        "cause": { "fr": "effacer les dettes laissées par deux mauvaises récoltes", "en": "wiping out the debts left by two bad harvests" },
+        "truth": { "fr": "Les plus gros créanciers sont les trois voix elles-mêmes. Chacune effacerait sa part si une autre commençait.", "en": "The largest creditors are the three voices themselves. Each would wipe out a share if another went first." },
+        "choice": { "fr": "Faire effacer toutes les dettes : les débiteurs offrent {side}. Les étaler sur dix ans, pour que personne ne se ruine : {giver.name} verse {side}.", "en": "Have every debt wiped out: the debtors offer {side}. Spread them over ten years, so that nobody is ruined: {giver.name} gives {side}." },
+        "one": { "fr": "Dettes effacées", "en": "Debts wiped out" },
+        "two": { "fr": "Dettes étalées", "en": "Debts spread out" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Les voix du conseil {de:start.name}", "en": "The Voices of {start.name}'s Council" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, a besoin de deux voix sur trois au conseil, et chacune se gagne par un service. Prime : {bounty}, une fois le vote acquis.", "en": "{giver.name}, in {start.name}, needs two voices out of three on the council, and each is won by a favor. Bounty: {bounty}, once the vote is won." },
+    "hook": { "fr": "{giver.name} plaide pour une cause : {twist.cause}. Le conseil est partagé ; trois de ses membres hésitent, et chacun voudrait qu'on lui rende un service. Deux voix suffiront. La prime est de {bounty}.", "en": "{giver.name} pleads for a cause: {twist.cause}. The council is divided; three of its members waver, and each would like a favor done. Two voices will be enough. The bounty is {bounty}." },
+    "background": { "fr": "La cause : {twist.cause}. {twist.truth} Les services : la clairière {de:burner.name}, où rôdent des bêtes ({beast.what}) ; le souvenir {de:widow.name}, en gage chez {pawn.name} ; la vieille querelle de bornage que doit trancher {elder.name}.", "en": "The cause: {twist.cause}. {twist.truth} The favors: {burner.name}'s clearing, where beasts prowl ({beast.what}); {widow.name}'s keepsake, in pawn with {pawn.name}; the old boundary quarrel {elder.name} has to settle." },
+    "quest": {
+      "title": { "fr": "Les voix du conseil {de:start.name}", "en": "The Voices of {start.name}'s Council" },
+      "goal": { "fr": "Gagner au moins deux des trois voix du conseil en rendant les services demandés, puis revenir voir {giver.name}, qui paiera {bounty}.", "en": "Win at least two of the council's three voices by doing the favors asked, then return to {giver.name}, who will pay {bounty}." }
+    },
+    "tasks": [
+      {
+        "id": "burner-voice",
+        "title": { "fr": "Gagner la voix {de:burner.name}", "en": "Win {burner.name}'s voice" }
+      },
+      {
+        "id": "widow-voice",
+        "title": { "fr": "Gagner la voix {de:widow.name}", "en": "Win {widow.name}'s voice" }
+      },
+      {
+        "id": "elder-voice",
+        "title": { "fr": "Gagner la voix {de:elder.name}", "en": "Win {elder.name}'s voice" }
+      }
+    ],
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      { "id": "quest-burner", "name": "{burner.name}", "description": "{burner.description}", "attitude": "indifferent" },
+      {
+        "id": "quest-widow",
+        "name": "{widow.name}",
+        "description": "{widow.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "Le souvenir a été mis en gage par son mari, pour payer le bois de l'hiver. {widow.name} l'ignore et croit à un vol.", "en": "The keepsake was pawned by her husband, to pay for the winter's wood. {widow.name} does not know and believes it was stolen." }
+      },
+      {
+        "id": "quest-pawn",
+        "name": "{pawn.name}",
+        "description": "{pawn.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{pawn.name} garde le reçu signé du mari, et n'aime pas prendre l'argent d'une veuve.", "en": "{pawn.name} keeps the receipt the husband signed, and does not like taking a widow's money." }
+      },
+      {
+        "id": "quest-elder",
+        "name": "{elder.name}",
+        "description": "{elder.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "cause",
+        "title": { "fr": "Une cause à défendre", "en": "A Cause to Defend" },
+        "goal": { "fr": "Entendre la cause {de:giver.name} et choisir quelle voix gagner d'abord.", "en": "Hear {giver.name}'s cause and choose which voice to win first." },
+        "place": "{giver.place}",
+        "notes": { "fr": "{giver.name} explique la cause : {twist.cause}. Trois voix hésitent : {burner.name}, {widow.name} et {elder.name}. Chacune demande un service ; deux suffisent, une troisième serait un beau geste. L'ordre est au choix du joueur. La prime, {bounty}, est fixée. Pas de combat ici.", "en": "{giver.name} explains the cause: {twist.cause}. Three voices waver: {burner.name}, {widow.name} and {elder.name}. Each asks for a favor; two are enough, a third would be a fine gesture. The order is the player's choice. The bounty, {bounty}, is set. No fight here." },
+        "npcs": ["{giver.id}"],
+        "checks": [
+          {
+            "action": { "fr": "Se renseigner sur les trois voix", "en": "Asking about the three voices" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "{burner.name} parle peu et tient parole, {widow.name} pleure un objet perdu, {elder.name} déteste les querelles", "en": "{burner.name} says little and keeps every promise, {widow.name} mourns a lost object, {elder.name} hates quarrels" },
+            "failure": { "fr": "des avis contradictoires, comme toujours", "en": "conflicting opinions, as always" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
+          },
+          {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
+          },
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage va voir {elder.name}.", "en": "The character goes to see {elder.name}." }
+          }
+        ]
+      },
+      {
+        "id": "charcoal",
+        "task": "burner-voice",
+        "title": { "fr": "Chez {burner.name}", "en": "At {burner.name}'s" },
+        "goal": { "fr": "Apprendre ce que demande {burner.name}.", "en": "Learn what {burner.name} asks." },
+        "location": {
+          "name": { "fr": "La cabane aux meules", "en": "The Charcoal Hut" },
+          "description": { "fr": "Une cabane noire de suie, des meules éteintes, du bois qui attend.", "en": "A hut black with soot, cold charcoal stacks, wood waiting." }
+        },
+        "notes": { "fr": "{burner.name} ne travaille plus : des bêtes ({beast.what}) ont pris la clairière où l'on coupe le bois. Que la clairière redevienne sûre, et sa voix est acquise. {burner.name} montre le chemin et {beast.trace}, tout près déjà. Pas de combat ici.", "en": "{burner.name} has stopped working: beasts ({beast.what}) have taken the clearing where the wood is cut. Let the clearing be safe again, and that voice is won. {burner.name} shows the way and {beast.trace}, close by already. No fight here." },
+        "npcs": ["quest-burner"],
+        "checks": [
+          {
+            "action": { "fr": "Lire les traces", "en": "Reading the tracks" },
+            "check": { "fr": "Survie, DD {dc.easy}", "en": "Survival, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "{beast.fear}", "en": "{beast.fear}" },
+            "failure": { "fr": "elles sont fraîches, et c'est tout ce qu'on en tire", "en": "they are fresh, and that is all there is to it" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "clearing",
+            "when": { "fr": "Le personnage part pour la clairière.", "en": "The character sets out for the clearing." }
+          },
+          {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
+          },
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage va voir {elder.name}.", "en": "The character goes to see {elder.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "clearing",
+        "task": "burner-voice",
+        "title": { "fr": "La clairière", "en": "The Clearing" },
+        "goal": { "fr": "Rendre la clairière sûre.", "en": "Make the clearing safe." },
+        "location": {
+          "name": { "fr": "La clairière aux souches", "en": "The Clearing of Stumps" },
+          "description": { "fr": "Des souches fraîches, une hache oubliée, un silence épais.", "en": "Fresh stumps, a forgotten axe, a thick silence." }
+        },
+        "notes": { "fr": "Les bêtes ({beast.what}) sont là, au bord des arbres. On peut les chasser plus loin sans se battre : {beast.fear}. Le combat éclate si on les approche de front ou si une tentative échoue. Une fois la clairière libre, {burner.name}, qui suivait de loin, donne sa voix.", "en": "The beasts ({beast.what}) are there, at the edge of the trees. They can be driven further off without a fight: {beast.fear}. The fight breaks out if they are met head on or if an attempt fails. Once the clearing is free, {burner.name}, who was following at a distance, promises that voice." },
+        "npcs": ["quest-burner"],
+        "checks": [
+          {
+            "action": { "fr": "Faire fuir les bêtes", "en": "Driving the beasts off" },
+            "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "elles s'enfoncent dans les bois et ne reviendront pas (récompenses « Voix gagnée : la clairière est sûre » et « Bêtes éloignées sans combat » atteintes)", "en": "they go deep into the woods and will not return (rewards \"Voice won: the clearing is safe\" and \"Beasts driven off without a fight\" reached)" },
+            "failure": { "fr": "elles se retournent : le combat éclate", "en": "they turn around: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Les contourner pour boucher leur abri", "en": "Going around them to block their shelter" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "sans abri, elles partent d'elles-mêmes (récompenses « Voix gagnée : la clairière est sûre » et « Bêtes éloignées sans combat » atteintes)", "en": "without a shelter, they leave by themselves (rewards \"Voice won: the clearing is safe\" and \"Beasts driven off without a fight\" reached)" },
+            "failure": { "fr": "une branche craque : le combat éclate", "en": "a branch snaps: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat dans la clairière", "en": "Fight in the clearing" },
+            "description": { "fr": "Les bêtes de la clairière ({fight.clearing}), si on les approche de front ou si une tentative échoue.", "en": "The beasts of the clearing ({fight.clearing}), if they are met head on or if an attempt fails." },
+            "foes": "{foes.clearing}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Voix gagnée : la clairière est sûre", "en": "Voice won: the clearing is safe" },
+            "grants": "{grants.small}",
+            "achieves": true
+          },
+          {
+            "label": { "fr": "Bêtes éloignées sans combat", "en": "Beasts driven off without a fight" },
+            "grants": "{grants.avoid.clearing}",
+            "avoids": "Fight in the clearing"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
+          },
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage va voir {elder.name}.", "en": "The character goes to see {elder.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "heirloom",
+        "task": "widow-voice",
+        "title": { "fr": "Chez {widow.name}", "en": "At {widow.name}'s" },
+        "goal": { "fr": "Apprendre ce que demande {widow.name}.", "en": "Learn what {widow.name} asks." },
+        "location": {
+          "name": { "fr": "La maison aux volets clos", "en": "The House with Closed Shutters" },
+          "description": { "fr": "Un salon sombre, une horloge arrêtée, un écrin vide.", "en": "A dark parlor, a stopped clock, an empty case." }
+        },
+        "notes": { "fr": "{widow.name} pleure un souvenir de son mari : {keepsake.what}, disparu depuis sa mort. Elle parle de vol. Sa voix ira à qui le rapportera. Dans l'écrin, un bout de reçu porte le nom {de:pawn.name}. Pas de combat ici.", "en": "{widow.name} mourns a keepsake of her husband's: {keepsake.what}, missing since his death. She speaks of theft. Her voice will go to whoever brings it back. In the case, a scrap of a receipt bears the name of {pawn.name}. No fight here." },
+        "npcs": ["quest-widow"],
+        "checks": [
+          {
+            "action": { "fr": "Examiner l'écrin", "en": "Examining the case" },
+            "check": { "fr": "Investigation, DD {dc.easy}", "en": "Investigation, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "un reçu plié, signé du mari lui-même", "en": "a folded receipt, signed by the husband himself" },
+            "failure": { "fr": "un bout de reçu, avec le nom {de:pawn.name}", "en": "a scrap of a receipt, with {pawn.name}'s name" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "pawnshop",
+            "when": { "fr": "Le personnage va voir {pawn.name}.", "en": "The character goes to see {pawn.name}." }
+          },
+          {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
+          },
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage va voir {elder.name}.", "en": "The character goes to see {elder.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "pawnshop",
+        "task": "widow-voice",
+        "title": { "fr": "Le prêt sur gages", "en": "The Pawnshop" },
+        "goal": { "fr": "Récupérer le souvenir.", "en": "Get the keepsake back." },
+        "location": {
+          "name": { "fr": "La boutique {de:pawn.name}", "en": "{pawn.name}'s Shop" },
+          "description": { "fr": "Des tiroirs étiquetés jusqu'au plafond, une balance, une clochette.", "en": "Drawers labeled up to the ceiling, a pair of scales, a small bell." }
+        },
+        "notes": { "fr": "{pawn.name} a l'objet ({keepsake.what}) et le reçu : le mari l'a mis en gage pour payer le bois de l'hiver. On peut faire appel à son bon cœur, marchander, ou le prendre en douce. Si tout échoue, {pawn.name} le cède contre un coup de main à la boutique. {widow.name} donne sa voix dès qu'elle l'a en main ; lui dire d'où il vient est au choix du joueur. Pas de combat ici.", "en": "{pawn.name} has the object ({keepsake.what}) and the receipt: the husband pawned it to pay for the winter's wood. One may appeal to kindness, bargain, or take it on the sly. If all else fails, {pawn.name} gives it up for a hand around the shop. {widow.name} promises her voice as soon as she holds it; telling her where it comes from is up to the player. No fight here." },
+        "npcs": ["quest-pawn"],
+        "checks": [
+          {
+            "action": { "fr": "Faire appel au bon cœur {de:pawn.name}", "en": "Appealing to {pawn.name}'s kindness" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{pawn.name} pousse l'objet sur le comptoir (récompense « Voix gagnée : le souvenir est rendu » atteinte)", "en": "{pawn.name} pushes the object across the counter (reward \"Voice won: the keepsake is returned\" reached)" },
+            "failure": { "fr": "{pawn.name} veut au moins un coup de main", "en": "{pawn.name} wants a helping hand at least" }
+          },
+          {
+            "action": { "fr": "Prendre l'objet sans se faire voir", "en": "Taking the object unseen" },
+            "check": { "fr": "Escamotage, DD {dc.hard}", "en": "Sleight of Hand, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": "{dc.hard}", "mode": "normal" },
+            "success": { "fr": "il est dans la poche, la clochette n'a pas tinté (récompense « Voix gagnée : le souvenir est rendu » atteinte)", "en": "it is in the pocket, the bell never rang (reward \"Voice won: the keepsake is returned\" reached)" },
+            "failure": { "fr": "{pawn.name} referme le tiroir et propose plutôt un marché", "en": "{pawn.name} shuts the drawer and offers a bargain instead" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Voix gagnée : le souvenir est rendu", "en": "Voice won: the keepsake is returned" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
+          },
+          {
+            "scene": "quarrel",
+            "when": { "fr": "Le personnage va voir {elder.name}.", "en": "The character goes to see {elder.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "quarrel",
+        "task": "elder-voice",
+        "title": { "fr": "Chez {elder.name}", "en": "At {elder.name}'s" },
+        "goal": { "fr": "Apprendre ce que demande {elder.name}.", "en": "Learn what {elder.name} asks." },
+        "location": {
+          "name": { "fr": "Le banc sous le tilleul", "en": "The Bench Under the Lime Tree" },
+          "description": { "fr": "Un vieil arbre, un banc poli par les ans, vue sur toutes les allées et venues.", "en": "An old tree, a bench polished by the years, a view of all comings and goings." }
+        },
+        "notes": { "fr": "{elder.name} doit trancher une querelle de bornage entre deux fermes voisines, et n'a plus les jambes pour aller voir. Qu'on trouve où était la vraie borne, et sa voix est acquise. {elder.name} raconte volontiers sa vie, sauf son enfance. Pas de combat ici.", "en": "{elder.name} has to settle a boundary quarrel between two neighboring farms, and no longer has the legs to go and see. Let someone find where the true stone was, and that voice is won. {elder.name} gladly tells a whole life, but for the childhood. No fight here." },
+        "npcs": ["quest-elder"],
+        "checks": [
+          {
+            "action": { "fr": "Écouter ce que tait {elder.name}", "en": "Hearing what {elder.name} leaves out" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.truth}", "en": "{twist.truth}" },
+            "failure": { "fr": "une anecdote de plus, et le sujet a changé", "en": "one more anecdote, and the subject has changed" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "boundary",
+            "when": { "fr": "Le personnage va voir les deux fermes.", "en": "The character goes to see the two farms." }
+          },
+          {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
+          },
+          {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "boundary",
+        "task": "elder-voice",
+        "title": { "fr": "La borne déplacée", "en": "The Moved Stone" },
+        "goal": { "fr": "Trouver où était la vraie borne et calmer les deux fermes.", "en": "Find where the true stone was and calm the two farms." },
+        "location": {
+          "name": { "fr": "Le champ disputé", "en": "The Disputed Field" },
+          "description": { "fr": "Une borne de travers, deux familles bras croisés, un ruisseau entre des saules.", "en": "A crooked stone, two families with folded arms, a stream between willows." }
+        },
+        "notes": { "fr": "Les deux familles s'accusent d'avoir déplacé la borne. Personne ne l'a fait : le ruisseau a changé de lit et l'a couchée, un printemps de crue. On le voit au sol, ou on l'apprend en faisant parler les plus âgés. Si tout échoue, un enfant montre le vieux trou de la borne. {elder.name} donne sa voix quand la querelle est réglée. Pas de combat ici.", "en": "The two families accuse each other of moving the stone. Nobody did: the stream changed its bed and laid it down, one flooded spring. The ground shows it, or the oldest ones tell it when made to talk. If all else fails, a child points out the stone's old hole. {elder.name} promises that voice when the quarrel is settled. No fight here." },
+        "checks": [
+          {
+            "action": { "fr": "Examiner le terrain", "en": "Examining the ground" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "l'ancien lit du ruisseau et le trou de la borne (récompense « Voix gagnée : la borne est remise » atteinte)", "en": "the stream's old bed and the stone's hole (reward \"Voice won: the stone is back\" reached)" },
+            "failure": { "fr": "de l'herbe et de la boue ; il faut faire parler quelqu'un", "en": "grass and mud; someone has to be made to talk" }
+          },
+          {
+            "action": { "fr": "Calmer les deux familles", "en": "Calming the two families" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "chacun raconte la crue, et la borne reprend sa place (récompense « Voix gagnée : la borne est remise » atteinte)", "en": "each tells of the flood, and the stone goes back to its place (reward \"Voice won: the stone is back\" reached)" },
+            "failure": { "fr": "le ton monte, puis un enfant tire le personnage par la manche", "en": "voices rise, then a child tugs at the character's sleeve" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Voix gagnée : la borne est remise", "en": "Voice won: the stone is back" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "charcoal",
+            "when": { "fr": "Le personnage va voir {burner.name}.", "en": "The character goes to see {burner.name}." }
+          },
+          {
+            "scene": "heirloom",
+            "when": { "fr": "Le personnage va voir {widow.name}.", "en": "The character goes to see {widow.name}." }
+          },
+          {
+            "scene": "council",
+            "when": { "fr": "Deux voix au moins sont acquises, le personnage retourne voir {giver.name}.", "en": "Two voices at least are won, the character goes back to {giver.name}." },
+            "needs": { "count": 2 }
+          }
+        ]
+      },
+      {
+        "id": "council",
+        "title": { "fr": "Le vote", "en": "The Vote" },
+        "goal": { "fr": "Assister au vote et dire ce que le conseil doit faire.", "en": "Attend the vote and say what the council should do." },
+        "place": "{giver.place}",
+        "notes": { "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} »), où le conseil se réunit. Les voix gagnées suffisent : la cause l'emporte. {twist.truth} {giver.name} paie {bounty}, puis on demande au personnage, qui a vu les gens de près, comment s'y prendre. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.", "en": "Back with {giver.name} (change_location \"{giver.placeName}\"), where the council meets. The voices won are enough: the cause carries the day. {twist.truth} {giver.name} pays {bounty}, then the character, who has seen people up close, is asked how to go about it. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter." },
+        "npcs": ["{giver.id}"],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Vote acquis et prime versée", "en": "Vote won and bounty paid" },
+            "grants": "{grants.bounty}"
+          },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Les voix du conseil {de:start.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Voices of {start.name}'s Council\" completed (update_quest)." }
+      }
+    ]
+  }
+}

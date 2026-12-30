@@ -52,14 +52,17 @@ public sealed record QuestBrief(string Title, string Giver, string GiverDescript
     string Place, string PlaceDescription, string Truth, string Start, IReadOnlyList<int> Levels, ulong Seed, PersonalGoal? Goal = null);
 
 /// <summary>The whole of a quest whose <see cref="QuestBrief"/> was accepted, as the author model writes it: no figure, no id, nothing of the rules but names of closed lists.</summary>
-public sealed record QuestPlan(string Hook, string Background, IReadOnlyList<PlanPerson> People, PlanOpening Opening, IReadOnlyList<PlanScene> Scenes, PlanEnding Ending);
+/// <param name="Course">How its scenes follow one another (<see cref="TailoredQuest.Courses"/>); null: in order.</param>
+public sealed record QuestPlan(string Hook, string Background, IReadOnlyList<PlanPerson> People, PlanOpening Opening, IReadOnlyList<PlanScene> Scenes, PlanEnding Ending, string? Course = null);
 
 public sealed record PlanPerson(string Name, string Description, string Attitude, string Secret);
 
 /// <param name="People">Those present, for a goal of the player's own; elsewhere the giver is.</param>
 public sealed record PlanOpening(string Title, string Goal, string Notes, IReadOnlyList<PlanCheck> Checks, IReadOnlyList<string>? People = null);
 
-public sealed record PlanScene(string Title, string Goal, string Place, string PlaceDescription, string Notes, IReadOnlyList<string> People, IReadOnlyList<PlanCheck> Checks, string Clue, PlanFight? Fight);
+/// <param name="Task">What is to be done there, as the player reads it in their journal, when the scenes are not played in order; empty: its title.</param>
+public sealed record PlanScene(string Title, string Goal, string Place, string PlaceDescription, string Notes, IReadOnlyList<string> People, IReadOnlyList<PlanCheck> Checks, string Clue, PlanFight? Fight,
+    string? Task = null);
 
 /// <param name="AvoidsFight">Its success settles the scene without the fight, its failure starts it.</param>
 public sealed record PlanCheck(string Action, string Skill, string Difficulty, string Success, string Failure, bool AvoidsFight);
@@ -91,6 +94,11 @@ public static class TailoredQuest
 
     public const int LeastScenes = 2, MostScenes = 4;
 
+    /// <summary>The courses of a plan: its scenes one after the other, all of them in the order the player likes, or one of them, whichever they like.</summary>
+    public const string InOrder = "inOrder", AnyOrder = "anyOrder", OneWay = "oneWay";
+
+    public static IReadOnlyList<string> Courses { get; } = [InOrder, AnyOrder, OneWay];
+
     /// <summary>The quest the brief alone gives: it carries the offer, and is played when the whole cannot be written.</summary>
     public static QuestPlan Outline(QuestBrief brief, Language l) => brief.Goal is { } goal ? new(brief.Summary, brief.Truth, [],
         new(l.Pick("La première piste", "The First Lead"), l.Pick("Suivre la première piste.", "Follow the first lead."), goal.Lead, []),
@@ -121,6 +129,9 @@ public static class TailoredQuest
         SettingNpc? OfTheWorld(string name) => setting.Npcs.FirstOrDefault(n => Named(n.Name, name));
         var people = plan.People.Index().ToDictionary(p => TextKeys.Normalize(p.Item.Name), p => OfTheWorld(p.Item.Name)?.Id ?? $"quest-person-{p.Index + 1}");
         bool personal = brief.Goal is not null;
+        // Outside the order of the plan, each scene is a task (AdventureTasks) and leads to every other: nobody has to come back in between.
+        // A goal of the player's own ends where its last scene is: it keeps its order.
+        bool free = !personal && plan.Course is AnyOrder or OneWay && plan.Scenes.Count > 1;
         var giver = brief.GiverId ?? "quest-giver";
         if (!personal)
             people[TextKeys.Normalize(brief.Giver)] = giver;
@@ -134,7 +145,7 @@ public static class TailoredQuest
             Scene("start", plan.Opening.Title, plan.Opening.Goal, personal
                     ? Then(plan.Opening.Notes, "Ce but est celui du personnage : personne ne le lui confie ni ne le paie. Pas de combat ici.", "This goal is the character's own: nobody entrusts them with it nor pays for it. No fight here.")
                     : Then(plan.Opening.Notes, "La récompense, {bounty}, est fixée et se paie à la fin. Pas de combat ici.", "The reward, {bounty}, is set and paid at the end. No fight here."),
-                new() { ["place"] = brief.GiverPlace, ["npcs"] = personal ? Present(plan.Opening.People ?? []) : new JsonArray(giver), ["checks"] = Checks(plan.Opening.Checks, null), ["exits"] = Exit(0) }),
+                new() { ["place"] = brief.GiverPlace, ["npcs"] = personal ? Present(plan.Opening.People ?? []) : new JsonArray(giver), ["checks"] = Checks(plan.Opening.Checks, null), ["exits"] = free ? Ways(-1) : Exit(0) }),
         };
         foreach (var (index, scene) in plan.Scenes.Index())
         {
@@ -143,8 +154,14 @@ public static class TailoredQuest
             {
                 ["npcs"] = Present(scene.People),
                 ["checks"] = Checks(scene.Checks, fight?.Plan),
-                ["exits"] = Exit(index + 1),
+                ["exits"] = free ? Ways(index) : Exit(index + 1),
             };
+            var rewards = new JsonArray();
+            if (free)
+            {
+                more["task"] = $"step{index + 1}";
+                rewards.Add(new JsonObject { ["label"] = Text(TaskOf(scene)), ["grants"] = new JsonArray(), ["achieves"] = true });
+            }
             Put(more, scene);
             if (scene.Clue.Trim().Length > 0)
                 more["clues"] = new JsonArray(Text(scene.Clue));
@@ -169,8 +186,10 @@ public static class TailoredQuest
                 var reward = new JsonObject { ["label"] = Settled(who), ["grants"] = rules.FoesGiveExperience ? $"{{grants.avoid.{id}}}" : $"{{grants.fight.{id}}}" };
                 if (rules.FoesGiveExperience)
                     reward["avoids"] = $"Fight: {who}";
-                more["plannedRewards"] = new JsonArray(reward);
+                rewards.Add(reward);
             }
+            if (rewards.Count > 0)
+                more["plannedRewards"] = rewards;
             scenes.Add(Scene($"step{index + 1}", scene.Title, scene.Goal, notes, more));
         }
 
@@ -200,7 +219,7 @@ public static class TailoredQuest
             cast.Add(npc);
         }
 
-        return new QuestFrame
+        var written = new QuestFrame
         {
             Id = personal ? GoalFrame : Frame,
             Fights = fights,
@@ -220,6 +239,15 @@ public static class TailoredQuest
                 ["scenes"] = scenes,
             },
         };
+        if (free)
+            written.Adventure["tasks"] = new JsonArray([.. plan.Scenes.Index().Select(s =>
+            {
+                var task = new JsonObject { ["id"] = $"step{s.Index + 1}", ["title"] = Text(TaskOf(s.Item)) };
+                if (plan.Course == OneWay)
+                    task["choice"] = "way";
+                return (JsonNode)task;
+            })]);
+        return written;
 
         // The reward and the final choice are back with whoever asked.
         void EndWithTheGiver()
@@ -286,6 +314,25 @@ public static class TailoredQuest
                 : personal ? ("L'objectif est atteint.", "The objective is reached.")
                 : ($"L'objectif est atteint, le personnage retourne voir {Clean(brief.Giver)}.", $"The objective is reached, the character goes back to {Clean(brief.Giver)}.");
             return new JsonArray(new JsonObject { ["scene"] = next < plan.Scenes.Count ? $"step{next + 1}" : "end", ["when"] = Text(fr, en) });
+        }
+
+        string TaskOf(PlanScene scene) => Clean(scene.Task ?? "") is { Length: > 0 } said ? said.TrimEnd('.') : Clean(scene.Title);
+
+        // Every other scene, then the end once the engine counts what was asked as done.
+        JsonArray Ways(int from)
+        {
+            var ways = new JsonArray([.. plan.Scenes.Index().Where(s => s.Index != from).Select(s => (JsonNode)new JsonObject
+            {
+                ["scene"] = $"step{s.Index + 1}",
+                ["when"] = Text($"Le personnage part pour « {Clean(s.Item.Place)} » : {TaskOf(s.Item)}.", $"The character sets out for \"{Clean(s.Item.Place)}\": {TaskOf(s.Item)}."),
+            })]);
+            if (from >= 0)
+                ways.Add(new JsonObject
+                {
+                    ["scene"] = "end", ["needs"] = new JsonObject(),
+                    ["when"] = Text($"L'objectif est atteint, le personnage retourne voir {Clean(brief.Giver)}.", $"The objective is reached, the character goes back to {Clean(brief.Giver)}."),
+                });
+            return ways;
         }
 
         JsonArray Checks(IReadOnlyList<PlanCheck> checks, PlanFight? fight) => new([.. checks.Select(c =>

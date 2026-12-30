@@ -147,6 +147,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 if (!narrationOnly && Adventure is not null && !(Detours.CanGenerateScene && AdventureActions.IsOffScript(parsed.Scene))
                     && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
                     errors.Add(sceneError[Language]);
+                if (!narrationOnly && Adventure is not null && AdventureActions.LockedScene(parsed, Adventure, Session.Adventure!) is { } locked)
+                    errors.Add(locked[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, Catalog.Actions, Language).Error is { } checkError)
                     errors.Add(checkError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, Rules, Language, Session.World).Error is { } fightError)
@@ -341,8 +343,11 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             || !AdventureActions.AnnouncesDeparture(Adventure, progress, Scene.Transcript[^1].Content))
             return null;
         var open = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward.Label[Language]).ToList();
-        return open.Count == 0 ? null
-            : AdventureActions.DepartureRewards(Language, string.Join(Language.Pick(" ; ", "; "), open.Select(o => Language.Pick($"« {o} »", $"\"{o}\""))));
+        if (open.Count == 0)
+            return null;
+        var labels = string.Join(Language.Pick(" ; ", "; "), open.Select(o => Language.Pick($"« {o} »", $"\"{o}\"")));
+        return AdventureTasks.OpenTask(Adventure, progress, Adventure.FindScene(progress.SceneId)!) is null
+            ? AdventureActions.DepartureRewards(Language, labels) : AdventureActions.DepartureTask(Language, labels);
     }
 
     /// <summary>

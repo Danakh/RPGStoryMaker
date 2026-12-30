@@ -317,6 +317,10 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             return Language.Pick(
                 $"l'aventure se conclut sans ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif, mets-les dans « rewards » (le moteur les paie : retire tout paiement de ta part pour la même chose) ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
                 $"the adventure concludes without these planned rewards: {labels}. If the character reached their objective, put them in \"rewards\" (the engine pays them: remove any payment of yours for the same thing); otherwise send your answer back unchanged: they will be forgone.") + won;
+        if (AdventureTasks.OpenTask(Adventure, progress, current) is { } task)
+            return Language.Pick(
+                $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » alors que sa tâche, « {task.Title[Language]} », n'est pas faite ({labels}). Si le personnage a atteint cet objectif, mets-le dans « rewards » ; sinon renvoie ta réponse telle quelle : la tâche restera à faire, et il pourra revenir.",
+                $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" while its task, \"{task.Title[Language]}\", is not done ({labels}). If the character reached that objective, put it in \"rewards\"; otherwise send your answer back unchanged: the task will stay to do, and they may come back.") + won;
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;

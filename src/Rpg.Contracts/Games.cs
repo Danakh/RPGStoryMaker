@@ -328,7 +328,12 @@ public sealed record SituationLineDto(string Name, string Text);
 
 /// <param name="Status">active, completed or failed.</param>
 /// <param name="StatusLabel">The status in words.</param>
-public sealed record JournalQuestDto(string Id, string Title, string Status, string StatusLabel, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts);
+/// <param name="Tasks">What the quest being followed asks for in any order; null: nothing of the kind.</param>
+public sealed record JournalQuestDto(string Id, string Title, string Status, string StatusLabel, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts,
+    IReadOnlyList<JournalTaskDto>? Tasks = null);
+
+/// <param name="Status">open, done or closed (another way was taken).</param>
+public sealed record JournalTaskDto(string Title, string Status, string StatusLabel);
 
 /// <param name="Summary">Null while the chapter goes on.</param>
 /// <param name="Digest">Its first <paramref name="DigestedScenes"/> scenes told in one text; null when none were folded.</param>

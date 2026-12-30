@@ -1,0 +1,354 @@
+// Generic errand: three neighbors must sign a deed, each for a favor, in the order the player likes (tasks); why the inn was closed is the twist.
+// Five scenes: the deed, stolen tools (Outlaws, a fight that can be avoided), a missing plant, a clause, the reading.
+{
+  "id": "signatures",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": { "at": "start", "pool": "host", "newcomer": true }
+  },
+  "fights": [
+    {
+      "id": "thieves",
+      "strength": "low",
+      "npc": "tool-thief",
+      "distance": "near",
+      "leaders": ["outlaw"],
+      "troops": ["outlaw"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Gisèle Montal", "en": "Giselle Mountal" },
+        "description": { "fr": "Veut rouvrir la vieille auberge, fermée par décision depuis dix ans ; mains de lavandière, regard fixe.", "en": "Wants to reopen the old inn, closed by order for ten years; a washerwoman's hands, a steady gaze." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Lucien Darbois", "en": "Lucian Darby" },
+        "description": { "fr": "Veut rouvrir la vieille auberge, fermée par décision depuis dix ans ; chemise propre, semelles trouées.", "en": "Wants to reopen the old inn, closed by order for ten years; a clean shirt, holes in the soles." }
+      }
+    ],
+    "smith": [
+      {
+        "name": { "fr": "Roland Forgeron", "en": "Roland Smith" },
+        "description": { "fr": "Bat le fer au bout de la rue ; avant-bras brûlés, colère facile.", "en": "Beats iron at the end of the street; burned forearms, quick to anger." }
+      },
+      {
+        "name": { "fr": "Berthe Enclume", "en": "Bertha Anvil" },
+        "description": { "fr": "Bat le fer au bout de la rue ; voix de tonnerre, rire aussi.", "en": "Beats iron at the end of the street; a voice like thunder, and a laugh to match." }
+      }
+    ],
+    "healer": [
+      {
+        "name": { "fr": "Sylvain Mousse", "en": "Sylvan Moss" },
+        "description": { "fr": "Cultive des simples et soigne à crédit ; poches pleines de graines.", "en": "Grows herbs and heals on credit; pockets full of seeds." }
+      },
+      {
+        "name": { "fr": "Églantine Verdier", "en": "Eglantine Green" },
+        "description": { "fr": "Cultive des simples et soigne à crédit ; chapeau de paille, genoux terreux.", "en": "Grows herbs and heals on credit; a straw hat, earthy knees." }
+      }
+    ],
+    "jurist": [
+      {
+        "name": { "fr": "Hippolyte Scribe", "en": "Hippolyte Scrivener" },
+        "description": { "fr": "Lit les lois pour les autres ; plume derrière l'oreille, manches lustrées.", "en": "Reads the laws for others; a quill behind the ear, shiny sleeves." }
+      },
+      {
+        "name": { "fr": "Constance Article", "en": "Constance Clause" },
+        "description": { "fr": "Lit les lois pour les autres ; lorgnon, phrases très longues.", "en": "Reads the laws for others; a lorgnette, very long sentences." }
+      }
+    ],
+    "thief": [
+      {
+        "name": { "fr": "Fouine", "en": "Weasel" },
+        "description": { "fr": "Vit de ce qui traîne ; petit manteau, grandes poches.", "en": "Lives off what lies about; a small coat, large pockets." }
+      },
+      {
+        "name": { "fr": "Rouille", "en": "Rust" },
+        "description": { "fr": "Vit de ce qui traîne ; cheveux roux, dague ébréchée.", "en": "Lives off what lies about; red hair, a chipped dagger." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": { "fr": "L'auberge a été fermée parce qu'on y cachait des esclaves en fuite. Les trois signataires le savaient, et l'un d'eux a parlé ; tous trois se soupçonnent depuis.", "en": "The inn was closed because runaway slaves were hidden there. All three signatories knew, and one of them talked; they have suspected one another ever since." },
+        "hint": { "fr": "il y avait une cave sous la cave, et des gens dedans", "en": "there was a cellar under the cellar, and people in it" },
+        "choice": { "fr": "Leur dire à tous trois que chacun s'est tu, ou presque, et qu'il est temps d'oublier : soulagés, ils offrent {side}. Chercher devant tous qui a parlé, pour que l'affaire soit close : {giver.name}, qui voulait savoir, verse {side}.", "en": "Tell all three that each kept quiet, or nearly, and that it is time to forget: relieved, they offer {side}. Find out before everyone who talked, so that the matter is closed: {giver.name}, who wanted to know, gives {side}." },
+        "one": { "fr": "Vieille affaire oubliée", "en": "Old matter forgotten" },
+        "two": { "fr": "Vieille affaire tirée au clair", "en": "Old matter cleared up" }
+      },
+      {
+        "truth": { "fr": "L'auberge a été fermée après une bagarre où un voyageur a perdu la vie. On a accusé la maison ; c'était une dette de jeu entre voyageurs, et les trois signataires ont préféré se taire.", "en": "The inn was closed after a brawl in which a traveler lost his life. The house was blamed; it was a gambling debt between travelers, and the three signatories chose to keep quiet." },
+        "hint": { "fr": "on a accusé la maison un peu vite", "en": "the house was blamed a little too fast" },
+        "choice": { "fr": "Faire inscrire la vérité sur l'acte : {giver.name}, dont la famille tenait l'auberge, verse {side}. Laisser l'acte tel quel, pour ne pas embarrasser les témoins : ils offrent {side}.", "en": "Have the truth written into the deed: {giver.name}, whose family kept the inn, gives {side}. Leave the deed as it is, so as not to embarrass the witnesses: they offer {side}." },
+        "one": { "fr": "Vérité inscrite sur l'acte", "en": "Truth written into the deed" },
+        "two": { "fr": "Acte signé sans un mot", "en": "Deed signed without a word" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Trois signatures", "en": "Three Signatures" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, a besoin de trois signatures pour rouvrir une auberge fermée depuis dix ans, et personne ne veut signer. Paiement : {bounty}, une fois les trois réunies.", "en": "{giver.name}, in {start.name}, needs three signatures to reopen an inn closed for ten years, and nobody wants to sign. Pay: {bounty}, once all three are gathered." },
+    "hook": { "fr": "{giver.name} déplie un acte où trois lignes restent vides : trois voisins doivent signer pour que l'auberge rouvre. Chacun a claqué sa porte. {bounty} pour qui obtiendra les trois signatures.", "en": "{giver.name} unfolds a deed on which three lines are still empty: three neighbors must sign for the inn to reopen. Each has slammed the door. {bounty} for whoever gets all three signatures." },
+    "background": { "fr": "{smith.name} ne pense qu'à ses outils volés, {healer.name} à une plante qui manque, {jurist.name} à une clause. {twist.truth}", "en": "{smith.name} thinks only of stolen tools, {healer.name} of a missing plant, {jurist.name} of a clause. {twist.truth}" },
+    "quest": {
+      "title": { "fr": "Trois signatures", "en": "Three Signatures" },
+      "goal": { "fr": "Obtenir les signatures {de:smith.name}, {de:healer.name} et {de:jurist.name}, dans l'ordre qu'on veut, et rapporter l'acte {a:giver.name}, qui paiera {bounty}.", "en": "Get the signatures of {smith.name}, {healer.name} and {jurist.name}, in any order, and bring the deed back to {giver.name}, who will pay {bounty}." }
+    },
+    "tasks": [
+      {
+        "id": "smith-signs",
+        "title": { "fr": "Faire signer {smith.name}", "en": "Have {smith.name} sign" }
+      },
+      {
+        "id": "healer-signs",
+        "title": { "fr": "Faire signer {healer.name}", "en": "Have {healer.name} sign" }
+      },
+      {
+        "id": "jurist-signs",
+        "title": { "fr": "Faire signer {jurist.name}", "en": "Have {jurist.name} sign" }
+      }
+    ],
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-smith",
+        "name": "{smith.name}",
+        "description": "{smith.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "quest-healer",
+        "name": "{healer.name}",
+        "description": "{healer.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "quest-jurist",
+        "name": "{jurist.name}",
+        "description": "{jurist.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "tool-thief",
+        "name": "{thief.name}",
+        "description": "{thief.description}",
+        "attitude": "hostile",
+        "creature": "{leader.thieves}",
+        "secret": { "fr": "Sa carte d'Âme dit Hors-la-loi. {thief.name} n'a pas trouvé à vendre les outils, et les rendrait contre de quoi manger.", "en": "The Soul Card reads Outlaw. {thief.name} found no buyer for the tools, and would give them back for something to eat." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "deed",
+        "title": { "fr": "L'acte à signer", "en": "The Deed to Sign" },
+        "goal": { "fr": "Entendre {giver.name} et choisir qui voir d'abord.", "en": "Hear {giver.name} out and choose whom to see first." },
+        "place": "{giver.place}",
+        "notes": { "fr": "{giver.name} montre l'acte et les trois lignes vides : {smith.name}, {healer.name}, {jurist.name}. {giver.name} ne sait pas pourquoi l'auberge a été fermée, et le demande à tout le monde en vain. L'ordre est au choix du joueur. {bounty} pour les trois signatures. Pas de combat ici.", "en": "{giver.name} shows the deed and the three empty lines: {smith.name}, {healer.name}, {jurist.name}. {giver.name} does not know why the inn was closed, and has asked everyone in vain. The order is the player's choice. {bounty} for all three signatures. No fight here." },
+        "npcs": ["{giver.id}"],
+        "checks": [
+          {
+            "action": { "fr": "Écouter ce qu'on dit des trois voisins", "en": "Hearing what is said of the three neighbors" },
+            "check": { "fr": "Esprit (rumeurs), Normal", "en": "Spirit (rumors), Normal" },
+            "roll": { "type": "request_check", "attribute": "Spirit", "field": "rumors", "difficulty": "Normal" },
+            "success": { "fr": "{smith.name} s'est fait voler, {healer.name} cherche une plante, {jurist.name} ne signe rien sans discuter", "en": "{smith.name} was robbed, {healer.name} is looking for a plant, {jurist.name} signs nothing without an argument" },
+            "failure": { "fr": "trois portes claquées, et des haussements d'épaules", "en": "three slammed doors, and shrugs" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "forge",
+            "when": { "fr": "Le personnage va voir {smith.name}.", "en": "The character goes to see {smith.name}." }
+          },
+          {
+            "scene": "garden",
+            "when": { "fr": "Le personnage va voir {healer.name}.", "en": "The character goes to see {healer.name}." }
+          },
+          {
+            "scene": "office",
+            "when": { "fr": "Le personnage va voir {jurist.name}.", "en": "The character goes to see {jurist.name}." }
+          }
+        ]
+      },
+      {
+        "id": "forge",
+        "task": "smith-signs",
+        "title": { "fr": "Les outils volés", "en": "The Stolen Tools" },
+        "goal": { "fr": "Rapporter ses outils {a:smith.name}, qui signera.", "en": "Bring the tools back to {smith.name}, who will sign." },
+        "location": {
+          "name": { "fr": "Le hangar derrière la forge", "en": "The Shed Behind the Forge" },
+          "description": { "fr": "Une porte forcée, de la suie, des traces de pas vers un appentis.", "en": "A forced door, soot, footprints toward a lean-to." }
+        },
+        "notes": { "fr": "{smith.name} ne signera pas tant que ses outils manquent. Les voleurs sont encore dans l'appentis, avec le sac : {thief.name}, Hors-la-loi, que rien ne protège. On peut s'entendre avec {thief.name} contre un repas, ou reprendre le sac pendant leur sommeil. Le combat éclate si une tentative échoue ou si le personnage attaque ; vaincue, la bande se rend. Les outils rendus, {smith.name} signe et lâche : {twist.hint}.", "en": "{smith.name} will not sign while the tools are missing. The thieves are still in the lean-to, with the bag: {thief.name}, an Outlaw, whom nothing protects. One can come to terms with {thief.name} for a meal, or take the bag back while they sleep. The fight breaks out if an attempt fails or if the character attacks; beaten, the band yields. Once the tools are back, {smith.name} signs and lets slip: {twist.hint}." },
+        "npcs": ["quest-smith", "tool-thief"],
+        "checks": [
+          {
+            "action": { "fr": "S'entendre avec {thief.name}", "en": "Coming to terms with {thief.name}" },
+            "check": { "fr": "Esprit (persuasion), Normal", "en": "Spirit (persuasion), Normal" },
+            "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Normal" },
+            "success": { "fr": "le sac contre un repas (récompense « Outils rendus, acte signé » atteinte)", "en": "the bag for a meal (reward \"Tools returned, deed signed\" reached)" },
+            "failure": { "fr": "« On m'a déjà fait le coup » : le combat éclate", "en": "\"I have heard that one before\": the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Reprendre le sac pendant leur sommeil", "en": "Taking the bag back while they sleep" },
+            "check": { "fr": "Agilité (discrétion), Normal", "en": "Agility (stealth), Normal" },
+            "roll": { "type": "request_check", "attribute": "Agility", "field": "stealth", "difficulty": "Normal" },
+            "success": { "fr": "le sac est dehors, personne n'a bougé (récompense « Outils rendus, acte signé » atteinte)", "en": "the bag is outside, nobody stirred (reward \"Tools returned, deed signed\" reached)" },
+            "failure": { "fr": "un marteau tinte : le combat éclate", "en": "a hammer clinks: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les voleurs d'outils", "en": "Fight against the tool thieves" },
+            "description": { "fr": "{thief.name} et ses complices ({fight.thieves}), si une tentative échoue ou si le personnage attaque.", "en": "{thief.name} and accomplices ({fight.thieves}), if an attempt fails or if the character attacks." },
+            "foes": "{foes.thieves}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Outils rendus, acte signé", "en": "Tools returned, deed signed" },
+            "grants": "{grants.fight.thieves}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "garden",
+            "when": { "fr": "Le personnage va voir {healer.name}.", "en": "The character goes to see {healer.name}." }
+          },
+          {
+            "scene": "office",
+            "when": { "fr": "Le personnage va voir {jurist.name}.", "en": "The character goes to see {jurist.name}." }
+          },
+          {
+            "scene": "reading",
+            "when": { "fr": "Les trois signatures sont réunies, le personnage retourne voir {giver.name}.", "en": "All three signatures are gathered, the character goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "garden",
+        "task": "healer-signs",
+        "title": { "fr": "La plante qui manque", "en": "The Missing Plant" },
+        "goal": { "fr": "Trouver la plante que cherche {healer.name}, qui signera.", "en": "Find the plant {healer.name} is looking for, and the deed will be signed." },
+        "location": {
+          "name": { "fr": "Le jardin des simples", "en": "The Herb Garden" },
+          "description": { "fr": "Des carrés bien tenus, un muret, un bois juste derrière.", "en": "Well-kept beds, a low wall, a wood just behind." }
+        },
+        "notes": { "fr": "{healer.name} a un malade à soigner et plus une feuille de la bonne plante. Elle pousse dans le bois, à l'ombre d'un rocher ; quelqu'un en a peut-être aussi fait sécher sans le savoir. {healer.name} signe dès que la plante est là, en soupirant : {twist.hint}. Un échec coûte du temps, jamais la plante. Pas de combat ici.", "en": "{healer.name} has someone sick to treat and not a leaf left of the right plant. It grows in the wood, in the shade of a rock; someone may also have dried some without knowing. {healer.name} signs as soon as the plant is there, with a sigh: {twist.hint}. A failure costs time, never the plant. No fight here." },
+        "npcs": ["quest-healer"],
+        "checks": [
+          {
+            "action": { "fr": "Suivre le sentier des cueilleurs", "en": "Following the gatherers' path" },
+            "check": { "fr": "Intelligence (pistage), Normal", "en": "Intelligence (tracking), Normal" },
+            "roll": { "type": "request_check", "attribute": "Intelligence", "field": "tracking", "difficulty": "Normal" },
+            "success": { "fr": "la plante est là, au pied du rocher (récompense « Plante trouvée, acte signé » atteinte)", "en": "the plant is there, at the foot of the rock (reward \"Plant found, deed signed\" reached)" },
+            "failure": { "fr": "le sentier tourne en rond ; il faut chercher autrement", "en": "the path goes in circles; one has to look another way" }
+          },
+          {
+            "action": { "fr": "Remarquer des bouquets secs aux fenêtres", "en": "Noticing dried bunches at the windows" },
+            "check": { "fr": "Intelligence (remarquer), Normal", "en": "Intelligence (noticing), Normal" },
+            "roll": { "type": "request_check", "attribute": "Intelligence", "field": "noticing", "difficulty": "Normal" },
+            "success": { "fr": "une voisine en a tout un bouquet, et le donne (récompense « Plante trouvée, acte signé » atteinte)", "en": "a neighbor has a whole bunch, and gives it (reward \"Plant found, deed signed\" reached)" },
+            "failure": { "fr": "de la lavande, encore de la lavande", "en": "lavender, and more lavender" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Plante trouvée, acte signé", "en": "Plant found, deed signed" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "forge",
+            "when": { "fr": "Le personnage va voir {smith.name}.", "en": "The character goes to see {smith.name}." }
+          },
+          {
+            "scene": "office",
+            "when": { "fr": "Le personnage va voir {jurist.name}.", "en": "The character goes to see {jurist.name}." }
+          },
+          {
+            "scene": "reading",
+            "when": { "fr": "Les trois signatures sont réunies, le personnage retourne voir {giver.name}.", "en": "All three signatures are gathered, the character goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "office",
+        "task": "jurist-signs",
+        "title": { "fr": "La clause", "en": "The Clause" },
+        "goal": { "fr": "Lever l'objection {de:jurist.name}, qui signera.", "en": "Answer {jurist.name}'s objection, and the deed will be signed." },
+        "location": {
+          "name": { "fr": "L'étude", "en": "The Study" },
+          "description": { "fr": "Des registres jusqu'au plafond, une seule chaise, celle de l'occupant des lieux.", "en": "Registers up to the ceiling, a single chair, already taken." }
+        },
+        "notes": { "fr": "{jurist.name} refuse au nom d'une clause : l'ordre de fermeture n'a jamais été levé. En le relisant, on voit qu'il ne valait que cinq ans ; on peut aussi convaincre {jurist.name}, qui aime qu'on discute avec méthode. {jurist.name} signe, puis referme la porte et murmure : {twist.hint}. Si tout échoue, {jurist.name} trouve la date de fin sans aide, et s'en vexe. Pas de combat ici.", "en": "{jurist.name} refuses because of a clause: the closing order was never lifted. On reading it again, it only held for five years; one may also convince {jurist.name}, who likes a methodical argument. {jurist.name} signs, then shuts the door and whispers: {twist.hint}. If all else fails, {jurist.name} finds the end date unaided, and takes offense at it. No fight here." },
+        "npcs": ["quest-jurist"],
+        "checks": [
+          {
+            "action": { "fr": "Relire l'ordre de fermeture", "en": "Reading the closing order again" },
+            "check": { "fr": "Intelligence (lois), Normal", "en": "Intelligence (law), Normal" },
+            "roll": { "type": "request_check", "attribute": "Intelligence", "field": "law", "difficulty": "Normal" },
+            "success": { "fr": "il est périmé depuis cinq ans (récompense « Clause levée, acte signé » atteinte)", "en": "it expired five years ago (reward \"Clause settled, deed signed\" reached)" },
+            "failure": { "fr": "trois pages de tournures, et la tête qui tourne", "en": "three pages of phrasing, and a spinning head" }
+          },
+          {
+            "action": { "fr": "Convaincre {jurist.name}", "en": "Convincing {jurist.name}" },
+            "check": { "fr": "Esprit (persuasion), Normal", "en": "Spirit (persuasion), Normal" },
+            "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Normal" },
+            "success": { "fr": "« Voilà qui est argumenté », et la plume gratte (récompense « Clause levée, acte signé » atteinte)", "en": "\"Now that is an argument\", and the quill scratches (reward \"Clause settled, deed signed\" reached)" },
+            "failure": { "fr": "« Citez vos sources »", "en": "\"Quote your sources\"" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Clause levée, acte signé", "en": "Clause settled, deed signed" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "forge",
+            "when": { "fr": "Le personnage va voir {smith.name}.", "en": "The character goes to see {smith.name}." }
+          },
+          {
+            "scene": "garden",
+            "when": { "fr": "Le personnage va voir {healer.name}.", "en": "The character goes to see {healer.name}." }
+          },
+          {
+            "scene": "reading",
+            "when": { "fr": "Les trois signatures sont réunies, le personnage retourne voir {giver.name}.", "en": "All three signatures are gathered, the character goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "reading",
+        "title": { "fr": "La lecture de l'acte", "en": "The Reading of the Deed" },
+        "goal": { "fr": "Remettre l'acte signé et décider ce qu'on dit du passé.", "en": "Hand over the signed deed and decide what is said of the past." },
+        "place": "{giver.place}",
+        "notes": { "fr": "(change_location « {giver.placeName} ».) Les trois signataires sont venus voir. {giver.name} lit l'acte à voix haute et paie {bounty}. {twist.truth} {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.", "en": "(change_location \"{giver.placeName}\".) The three signatories have come to see. {giver.name} reads the deed aloud and pays {bounty}. {twist.truth} {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter." },
+        "npcs": ["{giver.id}", "quest-smith", "quest-healer", "quest-jurist"],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Acte complet, prime versée", "en": "Deed complete, bounty paid" },
+            "grants": "{grants.bounty}"
+          },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Trois signatures » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"Three Signatures\" completed (update_quest)." }
+      }
+    ]
+  }
+}

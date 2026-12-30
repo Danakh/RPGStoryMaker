@@ -1,0 +1,391 @@
+// Generic rescue: one captive, three ways in (tasks of one choice): the gate (bluff or fight), an accomplice (talk), an old drain (stealth). One is enough.
+// Six scenes, four of which are played: the ransom note, the way in, the cell (why the captive is there is the twist), the return.
+{
+  "id": "captive",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": {
+    "giver": { "at": "start", "pool": "host" }
+  },
+  "fights": [
+    {
+      "id": "guards",
+      "strength": "moderate",
+      "npc": "jailer",
+      "distance": "near",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Bastien Roche", "en": "Bastian Rock" },
+        "description": { "fr": "Tient la halle de l'endroit ; large carrure, voix qui tremble.", "en": "Runs the market hall of the place; broad shoulders, a shaking voice." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Clarisse Aubin", "en": "Clarice Albin" },
+        "description": { "fr": "Tient la halle de l'endroit ; tablier froissé, n'a pas dormi.", "en": "Runs the market hall of the place; a crumpled apron, has not slept." }
+      }
+    ],
+    "captive": [
+      {
+        "name": { "fr": "Thibaut Ferrand", "en": "Theobald Ferran" },
+        "description": { "fr": "Tient les comptes de la halle ; rit trop fort, compte bien.", "en": "Keeps the accounts of the market hall; laughs too loud, counts well." }
+      },
+      {
+        "name": { "fr": "Isaure Delmas", "en": "Isolde Elms" },
+        "description": { "fr": "Tient les comptes de la halle ; regard droit, une cicatrice au menton.", "en": "Keeps the accounts of the market hall; a level gaze, a scar on the chin." }
+      },
+      {
+        "name": { "fr": "Colin Marchetti", "en": "Colin Marsh" },
+        "description": { "fr": "Tient les comptes de la halle ; longues mains, parle vite.", "en": "Keeps the accounts of the market hall; long hands, talks fast." }
+      }
+    ],
+    "jailer": [
+      {
+        "name": { "fr": "La Herse", "en": "Portcullis" },
+        "description": { "fr": "Mène une bande qui vit de rançons ; un trousseau de clefs, aucune patience.", "en": "Leads a band that lives off ransoms; a ring of keys, no patience at all." }
+      },
+      {
+        "name": { "fr": "Grand Silas", "en": "Big Silas" },
+        "description": { "fr": "Mène une bande qui vit de rançons ; manteau de fourrure, petits yeux gais.", "en": "Leads a band that lives off ransoms; a fur coat, small merry eyes." }
+      }
+    ],
+    "cook": [
+      {
+        "name": { "fr": "Mariette Sauge", "en": "Marietta Sage" },
+        "description": { "fr": "Fait la cuisine de la bande contre son gré ; manches brûlées, soupirs profonds.", "en": "Cooks for the band unwillingly; scorched sleeves, deep sighs." }
+      },
+      {
+        "name": { "fr": "Firmin Loche", "en": "Fermin Loach" },
+        "description": { "fr": "Fait la cuisine de la bande contre son gré ; dos voûté, toujours affamé.", "en": "Cooks for the band unwillingly; a bent back, always hungry." }
+      }
+    ],
+    "hold": [
+      {
+        "place": { "fr": "Le fortin abandonné", "en": "The Abandoned Fort" },
+        "look": { "fr": "Une palissade rapiécée, une tourelle, de la fumée.", "en": "A patched palisade, a turret, smoke." }
+      },
+      {
+        "place": { "fr": "La ferme fortifiée", "en": "The Fortified Farm" },
+        "look": { "fr": "Des murs épais, une seule porte cochère, des chiens qui dorment.", "en": "Thick walls, a single carriage gate, sleeping dogs." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": { "fr": "{captive.name} a organisé son propre enlèvement avec {jailer.name}, pour disparaître loin d'un mariage arrangé ; {jailer.name} a trouvé plus rentable d'exiger une vraie rançon.", "en": "{captive.name} staged the kidnapping with {jailer.name}, to disappear far from an arranged marriage; {jailer.name} found it more profitable to ask for a real ransom." },
+        "clue": { "fr": "un sac de voyage bien rangé et une lettre d'adieu jamais envoyée", "en": "a neatly packed travel bag and a farewell letter never sent" },
+        "choice": { "fr": "Taire le stratagème et ramener {captive.name}, qui donne {side} pour ce silence. Dire la vérité {a:giver.name}, qui renonce au mariage et verse {side}.", "en": "Keep the scheme quiet and bring {captive.name} home, who gives {side} for that silence. Tell {giver.name} the truth: the marriage is called off, and {giver.name} gives {side}." },
+        "one": { "fr": "Stratagème passé sous silence", "en": "Scheme kept quiet" },
+        "two": { "fr": "Vérité dite sur l'enlèvement", "en": "Truth told about the kidnapping" }
+      },
+      {
+        "truth": { "fr": "{captive.name} a recopié le carnet de la bande : il nomme les notables qui paient {jailer.name} pour faire enlever leurs rivaux. C'est pour ce carnet, plus que pour la rançon, qu'on garde {captive.name}.", "en": "{captive.name} copied the band's notebook: it names the notables who pay {jailer.name} to have their rivals kidnapped. It is for that notebook, more than for the ransom, that {captive.name} is held." },
+        "clue": { "fr": "des pages serrées cousues dans la doublure d'un manteau", "en": "closely written pages sewn into the lining of a coat" },
+        "choice": { "fr": "Remettre le carnet {a:giver.name}, pour un procès : {giver.name} verse {side}. Le brûler, pour que personne ne revienne chercher {captive.name}, qui donne {side}.", "en": "Hand the notebook to {giver.name}, for a trial: {giver.name} gives {side}. Burn it, so that nobody comes back for {captive.name}, who gives {side}." },
+        "one": { "fr": "Carnet remis pour un procès", "en": "Notebook handed over for a trial" },
+        "two": { "fr": "Carnet brûlé", "en": "Notebook burned" }
+      },
+      {
+        "truth": { "fr": "{jailer.name} réclame son dû : la halle a refusé de payer la bande, qui avait gardé ses convois tout un hiver. {captive.name} le savait, et a effacé la dette des comptes.", "en": "{jailer.name} is claiming what is owed: the market hall refused to pay the band, which had guarded its convoys for a whole winter. {captive.name} knew it, and erased the debt from the accounts." },
+        "clue": { "fr": "un contrat signé pour la garde des convois, jamais honoré", "en": "a signed contract for guarding the convoys, never honored" },
+        "choice": { "fr": "Faire payer la dette effacée, pour que la bande s'en aille : {giver.name}, qui l'ignorait, verse {side} de plus pour l'arrangement. Garder le secret {de:captive.name}, qui donne {side}.", "en": "Have the erased debt paid, so that the band moves on: {giver.name}, who knew nothing of it, gives {side} more for the settlement. Keep {captive.name}'s secret, for {side}." },
+        "one": { "fr": "Dette reconnue et payée", "en": "Debt acknowledged and paid" },
+        "two": { "fr": "Dette passée sous silence", "en": "Debt kept quiet" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Libérer {captive.name}", "en": "Freeing {captive.name}" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour sortir {captive.name} des mains d'une bande qui réclame rançon. Prime : {bounty}, au retour.", "en": "{giver.name}, in {start.name}, is looking for someone to get {captive.name} out of the hands of a band asking for ransom. Bounty: {bounty}, on their return." },
+    "hook": { "fr": "{giver.name} n'a pas de quoi payer la rançon : la bande {de:jailer.name} tient {captive.name} à « {hold.place} ». Une prime de {bounty} attend quiconque ramènera {captive.name}, par le moyen qu'on voudra.", "en": "{giver.name} cannot pay the ransom: {jailer.name}'s band holds {captive.name} at \"{hold.place}\". A bounty of {bounty} awaits whoever brings {captive.name} back, by whatever means." },
+    "background": { "fr": "Trois façons d'entrer à « {hold.place} » : par la porte, avec l'aide {de:cook.name}, ou par un vieux conduit. {twist.truth}", "en": "Three ways into \"{hold.place}\": by the gate, with {cook.name}'s help, or through an old drain. {twist.truth}" },
+    "quest": {
+      "title": { "fr": "Libérer {captive.name}", "en": "Freeing {captive.name}" },
+      "goal": { "fr": "Entrer à « {hold.place} » d'une façon ou d'une autre, libérer {captive.name} et revenir voir {giver.name}, qui paiera {bounty}.", "en": "Get into \"{hold.place}\" one way or another, free {captive.name} and return to {giver.name}, who will pay {bounty}." }
+    },
+    "tasks": [
+      {
+        "id": "by-gate",
+        "title": { "fr": "Entrer par la porte, de gré ou de force", "en": "Go in by the gate, willingly or by force" },
+        "choice": "way-in"
+      },
+      {
+        "id": "by-accomplice",
+        "title": { "fr": "Se faire ouvrir par {cook.name}", "en": "Have {cook.name} open up" },
+        "choice": "way-in"
+      },
+      {
+        "id": "by-drain",
+        "title": { "fr": "Passer par le vieux conduit", "en": "Go through the old drain" },
+        "choice": "way-in"
+      }
+    ],
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-captive",
+        "name": "{captive.name}",
+        "description": "{captive.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "jailer",
+        "name": "{jailer.name}",
+        "description": "{jailer.description}",
+        "attitude": "hostile",
+        "creature": "{leader.guards}",
+        "secret": { "fr": "{twist.truth} {jailer.name} préfère l'argent aux coups.", "en": "{twist.truth} {jailer.name} prefers money to blows." }
+      },
+      {
+        "id": "quest-cook",
+        "name": "{cook.name}",
+        "description": "{cook.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{cook.name} n'a qu'une envie : partir, et n'ose pas le faire en solitaire.", "en": "{cook.name} has only one wish: to leave, and dares not do it alone." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "ransom",
+        "title": { "fr": "La demande de rançon", "en": "The Ransom Note" },
+        "goal": { "fr": "Apprendre où est {captive.name} et choisir comment entrer.", "en": "Learn where {captive.name} is and choose how to get in." },
+        "place": "{giver.place}",
+        "notes": { "fr": "{giver.name} montre la demande de rançon et un croquis de « {hold.place} ». Trois pistes : la porte, gardée ; {cook.name}, qui fait la cuisine de la bande et vient s'approvisionner au lavoir ; un vieux conduit, dessiné sur le croquis. Une seule suffit, au choix du joueur. La prime, {bounty}, est fixée. Pas de combat ici.", "en": "{giver.name} shows the ransom note and a sketch of \"{hold.place}\". Three leads: the gate, guarded; {cook.name}, who cooks for the band and comes for supplies by the wash house; an old drain, drawn on the sketch. One is enough, the player's choice. The bounty, {bounty}, is set. No fight here." },
+        "npcs": ["{giver.id}"],
+        "checks": [
+          {
+            "action": { "fr": "Étudier le croquis", "en": "Studying the sketch" },
+            "check": { "fr": "Investigation, DD {dc.easy}", "en": "Investigation, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "le conduit débouche près du cachot, et la porte n'a que peu de gardes à midi", "en": "the drain comes out near the cell, and the gate has few guards at noon" },
+            "failure": { "fr": "un croquis maladroit, mais les trois pistes y sont", "en": "a clumsy sketch, but the three leads are on it" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "gate",
+            "when": { "fr": "Le personnage se présente à l'entrée {de:hold.place}.", "en": "The character goes up to the entrance of {hold.place}." }
+          },
+          {
+            "scene": "accomplice",
+            "when": { "fr": "Le personnage va trouver {cook.name}.", "en": "The character goes to find {cook.name}." }
+          },
+          {
+            "scene": "drain",
+            "when": { "fr": "Le personnage cherche le vieux conduit.", "en": "The character looks for the old drain." }
+          }
+        ]
+      },
+      {
+        "id": "gate",
+        "task": "by-gate",
+        "title": { "fr": "Par la porte", "en": "By the Gate" },
+        "goal": { "fr": "Se faire ouvrir la porte, ou la forcer.", "en": "Have the gate opened, or force it." },
+        "location": { "name": "{hold.place}", "description": "{hold.look}" },
+        "notes": { "fr": "{hold.look} {jailer.name} vient à la porte avec ses gens. On peut se faire passer pour l'envoyé de la rançon, impressionner, ou se battre. Le combat éclate si on force la porte ou si une tentative échoue ; ensuite, la voie du cachot est libre.", "en": "{hold.look} {jailer.name} comes to the gate with company. One may pass for the bearer of the ransom, impress, or fight. The fight breaks out if the gate is forced or if an attempt fails; afterwards, the way to the cell is clear." },
+        "npcs": ["jailer"],
+        "checks": [
+          {
+            "action": { "fr": "Se faire passer pour l'envoyé de la rançon", "en": "Passing for the bearer of the ransom" },
+            "check": { "fr": "Tromperie, DD {dc.medium}", "en": "Deception, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Deception", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la porte s'ouvre et l'on mène le personnage au cachot (récompenses « Entrée par la porte » et « Bande évitée » atteintes)", "en": "the gate opens and the character is led to the cell (rewards \"In by the gate\" and \"Band avoided\" reached)" },
+            "failure": { "fr": "« Où est l'or ? » : le combat éclate", "en": "\"Where is the gold?\": the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Impressionner {jailer.name}", "en": "Impressing {jailer.name}" },
+            "check": { "fr": "Intimidation, DD {dc.hard}", "en": "Intimidation, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Intimidation", "dc": "{dc.hard}", "mode": "normal" },
+            "success": { "fr": "{jailer.name} s'écarte : pas d'ennuis pour si peu (récompenses « Entrée par la porte » et « Bande évitée » atteintes)", "en": "{jailer.name} steps aside: no trouble for so little (rewards \"In by the gate\" and \"Band avoided\" reached)" },
+            "failure": { "fr": "un rire, des lames : le combat éclate", "en": "a laugh, blades: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat à la porte", "en": "Fight at the gate" },
+            "description": { "fr": "{jailer.name} et sa bande ({fight.guards}), si on force la porte ou si une tentative échoue.", "en": "{jailer.name} and the band ({fight.guards}), if the gate is forced or if an attempt fails." },
+            "foes": "{foes.guards}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Entrée par la porte", "en": "In by the gate" },
+            "grants": "{grants.small}",
+            "achieves": true
+          },
+          {
+            "label": { "fr": "Bande évitée", "en": "Band avoided" },
+            "grants": "{grants.avoid.guards}",
+            "avoids": "Fight at the gate"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "accomplice",
+            "when": { "fr": "Le personnage va trouver {cook.name}.", "en": "The character goes to find {cook.name}." }
+          },
+          {
+            "scene": "drain",
+            "when": { "fr": "Le personnage cherche le vieux conduit.", "en": "The character looks for the old drain." }
+          },
+          {
+            "scene": "cell",
+            "when": { "fr": "Le personnage est à l'intérieur, près du cachot.", "en": "The character is inside, near the cell." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "accomplice",
+        "task": "by-accomplice",
+        "title": { "fr": "Quelqu'un à l'intérieur", "en": "Someone Inside" },
+        "goal": { "fr": "Convaincre {cook.name} d'ouvrir la porte des cuisines.", "en": "Convince {cook.name} to open the kitchen door." },
+        "location": {
+          "name": { "fr": "Le lavoir", "en": "The Wash House" },
+          "description": { "fr": "Un toit sur quatre poteaux, de l'eau froide, des paniers de légumes.", "en": "A roof on four posts, cold water, baskets of vegetables." }
+        },
+        "notes": { "fr": "{cook.name} remplit ses paniers et sursaute au moindre bruit. {cook.name} veut partir et craint {jailer.name}. Rassurer, promettre une place {a:start.name} ou glisser un somnifère dans la soupe : tout peut marcher. Si tout échoue, {cook.name} laisse la porte des cuisines entrouverte sans rien dire. Une fois l'accord donné, {cook.name} fait entrer le personnage par les cuisines. Pas de combat ici.", "en": "{cook.name} fills baskets and starts at the slightest noise. {cook.name} wants to leave and fears {jailer.name}. Reassure, promise a position in {start.name} or slip a sleeping draught into the soup: anything may work. If all else fails, {cook.name} leaves the kitchen door ajar without a word. Once agreed, {cook.name} lets the character in through the kitchens. No fight here." },
+        "npcs": ["quest-cook"],
+        "checks": [
+          {
+            "action": { "fr": "Rassurer {cook.name}", "en": "Reassuring {cook.name}" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{cook.name} ouvrira ce soir, et guidera jusqu'au cachot (récompense « Entrée par les cuisines » atteinte)", "en": "{cook.name} will open tonight, and show the way to the cell (reward \"In through the kitchens\" reached)" },
+            "failure": { "fr": "{cook.name} hésite et veut une promesse plus solide", "en": "{cook.name} hesitates and wants a firmer promise" }
+          },
+          {
+            "action": { "fr": "Deviner ce que veut {cook.name}", "en": "Guessing what {cook.name} wants" },
+            "check": { "fr": "Intuition, DD {dc.easy}", "en": "Insight, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "partir d'ici, et ne pas le faire en solitaire", "en": "to leave this place, and not to do it alone" },
+            "failure": { "fr": "de la peur, et rien d'autre de lisible", "en": "fear, and nothing else to read" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Entrée par les cuisines", "en": "In through the kitchens" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "gate",
+            "when": { "fr": "Le personnage se présente à l'entrée {de:hold.place}.", "en": "The character goes up to the entrance of {hold.place}." }
+          },
+          {
+            "scene": "drain",
+            "when": { "fr": "Le personnage cherche le vieux conduit.", "en": "The character looks for the old drain." }
+          },
+          {
+            "scene": "cell",
+            "when": { "fr": "Le personnage est à l'intérieur, près du cachot.", "en": "The character is inside, near the cell." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "drain",
+        "task": "by-drain",
+        "title": { "fr": "Le vieux conduit", "en": "The Old Drain" },
+        "goal": { "fr": "Ramper jusqu'à l'intérieur sans donner l'alerte.", "en": "Crawl inside without raising the alarm." },
+        "location": {
+          "name": { "fr": "Le conduit", "en": "The Drain" },
+          "description": { "fr": "Un boyau de pierre à demi bouché, un filet d'eau, une grille au bout.", "en": "A half-blocked stone pipe, a trickle of water, a grate at the end." }
+        },
+        "notes": { "fr": "Le conduit part d'un fossé, derrière « {hold.place} ». Il faut dégager les gravats, puis passer la grille sans bruit pendant que des pas résonnent au-dessus. Un échec coûte du temps, du bruit ou de la peau, jamais le passage : on attend que les pas s'éloignent et on recommence. Pas de combat ici.", "en": "The drain starts from a ditch, behind \"{hold.place}\". One has to clear the rubble, then get past the grate without a noise while steps sound overhead. A failure costs time, noise or skin, never the way through: one waits for the steps to move off and tries again. No fight here." },
+        "checks": [
+          {
+            "action": { "fr": "Forcer la grille", "en": "Forcing the grate" },
+            "check": { "fr": "Athlétisme, DD {dc.medium}", "en": "Athletics, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la grille cède, le cachot est tout près (récompense « Entrée par le conduit » atteinte)", "en": "the grate gives way, the cell is close by (reward \"In through the drain\" reached)" },
+            "failure": { "fr": "elle grince ; il faut attendre avant de recommencer", "en": "it creaks; one has to wait before trying again" }
+          },
+          {
+            "action": { "fr": "Avancer sans bruit", "en": "Moving without a sound" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "les pas s'éloignent, la voie est libre (récompense « Entrée par le conduit » atteinte)", "en": "the steps move off, the way is clear (reward \"In through the drain\" reached)" },
+            "failure": { "fr": "quelqu'un s'arrête juste au-dessus, puis repart", "en": "someone stops right overhead, then walks on" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Entrée par le conduit", "en": "In through the drain" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "gate",
+            "when": { "fr": "Le personnage se présente à l'entrée {de:hold.place}.", "en": "The character goes up to the entrance of {hold.place}." }
+          },
+          {
+            "scene": "accomplice",
+            "when": { "fr": "Le personnage va trouver {cook.name}.", "en": "The character goes to find {cook.name}." }
+          },
+          {
+            "scene": "cell",
+            "when": { "fr": "Le personnage est à l'intérieur, près du cachot.", "en": "The character is inside, near the cell." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "cell",
+        "title": { "fr": "Le cachot", "en": "The Cell" },
+        "goal": { "fr": "Libérer {captive.name} et entendre son histoire.", "en": "Free {captive.name} and hear the story." },
+        "location": {
+          "name": { "fr": "Le cachot", "en": "The Cell" },
+          "description": { "fr": "Une cave sèche, une paillasse, une porte à simple verrou.", "en": "A dry cellar, a straw mattress, a door with a plain bolt." }
+        },
+        "notes": { "fr": "Le personnage est à l'intérieur, par la voie qu'il a prise. {captive.name} n'est pas en mauvais état et s'étonne d'une visite. On trouve : {twist.clue}. {captive.name} dit la vérité si on demande : {twist.truth} La sortie se fait sans encombre, par la même voie. Pas de combat ici.", "en": "The character is inside, by the way they took. {captive.name} is in fair shape and surprised at a visit. There is something to be found: {twist.clue}. {captive.name} tells the truth if asked: {twist.truth} They get out without trouble, by the same way. No fight here." },
+        "npcs": ["quest-captive"],
+        "checks": [
+          {
+            "action": { "fr": "Fouiller le cachot", "en": "Searching the cell" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "de la paille, et {captive.name} qui détourne les yeux", "en": "straw, and {captive.name} looking away" }
+          }
+        ],
+        "clues": [
+          { "fr": "{twist.clue}", "en": "{twist.clue}" }
+        ],
+        "exits": [
+          {
+            "scene": "return",
+            "when": { "fr": "{captive.name} suit le personnage jusque chez {giver.name}.", "en": "{captive.name} follows the character back to {giver.name}." }
+          }
+        ]
+      },
+      {
+        "id": "return",
+        "title": { "fr": "Le retour {de:captive.name}", "en": "{captive.name}'s Return" },
+        "goal": { "fr": "Ramener {captive.name}, toucher la prime et décider quoi dire.", "en": "Bring {captive.name} back, collect the bounty and decide what to say." },
+        "place": "{giver.place}",
+        "notes": { "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} »), avec {captive.name}. {giver.name} paie {bounty} sans attendre. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.", "en": "Back with {giver.name} (change_location \"{giver.placeName}\"), along with {captive.name}. {giver.name} pays {bounty} at once. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter." },
+        "npcs": ["{giver.id}", "quest-captive"],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Captivité terminée et prime versée", "en": "Captivity ended and bounty paid" },
+            "grants": "{grants.bounty}"
+          },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Libérer {captive.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"Freeing {captive.name}\" completed (update_quest)." }
+      }
+    ]
+  }
+}

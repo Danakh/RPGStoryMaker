@@ -16,6 +16,7 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
 
     private const string FightOption = "fight:";
     private const string ExitOption = "exit:";
+    private const string TaskOption = "task";
     private const string EndOption = "end";
     private const string AbandonOption = "abandon";
 
@@ -32,7 +33,8 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
 
     /// <summary>
     /// What the engine offers the player once the current adventure scene has lasted <see cref="AdventureActions.ForcedProgressAfter"/>
-    /// inputs: its planned fights not fought yet, its exits (whatever their condition), or the conclusion in the final scene.
+    /// inputs: its planned fights not fought yet, its task (so that a GM who never names its reward cannot hold the quest up), its exits (whatever their
+    /// condition, but not those the tasks close), or the conclusion in the final scene.
     /// Empty otherwise, and while the player may not act freely (rolls, encounter, game over).
     /// </summary>
     public IReadOnlyList<ProgressOption> ProgressOptions
@@ -62,12 +64,15 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
                     LocalizedText.Create(l => l.Pick($"Combat : {label[Language]}", $"Fight: {label[Language]}")),
                     new("Le combat prévu éclate maintenant.", "The planned fight breaks out now.")));
             }
-            bool rewardsLeft = AdventureActions.AvailableRewards(Adventure, progress).Any();
+            bool rewardsLeft = AdventureActions.AvailableRewards(Adventure, progress).Any() && AdventureTasks.OpenTask(Adventure, progress, scene) is null;
             if (scene.IsFinal)
                 options.Add(new ProgressOption(EndOption, new("Conclure l'aventure", "Conclude the adventure"),
                     new("Le moteur conclut l'aventure : le MJ donne les récompenses méritées et raconte l'épilogue.",
                         "The engine concludes the adventure: the GM gives the rewards earned and narrates the epilogue.")));
-            foreach (var exit in scene.Exits)
+            if (AdventureTasks.OpenTask(Adventure, progress, scene) is { } task && Achieving(progress) is not null)
+                options.Add(new ProgressOption(TaskOption, LocalizedText.Create(l => l.Pick($"Tâche accomplie : {task.Title[Language]}", $"Task done: {task.Title[Language]}")),
+                    new("Le moteur compte la tâche de cette scène comme faite.", "The engine counts this scene's task as done.")));
+            foreach (var exit in AdventureTasks.OpenExits(Adventure, progress))
             {
                 var next = Adventure.FindScene(exit.Scene)!;
                 options.Add(new ProgressOption(ExitOption + next.Id,
@@ -78,6 +83,10 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
             return [.. options, .. GiveUp];
         }
     }
+
+    /// <summary>The reward that does the current scene's task, one that needs nothing more if there is one.</summary>
+    private AdventureReward? Achieving(AdventureProgress progress) => AdventureActions.AvailableRewards(Adventure!, progress).Select(r => r.Reward)
+        .Where(r => r.Achieves && r.Item is null).OrderBy(r => r.Avoids is null ? 0 : 1).FirstOrDefault();
 
     /// <summary>The player gives up the quest being followed.</summary>
     private async Task<TurnOutcome> GiveUpAsync(ProgressOption option, CancellationToken cancellationToken)
@@ -119,6 +128,12 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
             var label = scene.Encounters[int.Parse(optionId[FightOption.Length..])].Label[Language];
             forced = new GmResponse("", [], Scene: scene.Title[Language], Check: none, Fight: label);
             what = Language.Pick($"le combat « {label} » éclate maintenant.", $"the fight \"{label}\" breaks out now.");
+        }
+        else if (optionId == TaskOption)
+        {
+            var reward = Achieving(Session.Adventure!)!.Label[Language];
+            forced = new GmResponse("", [], Scene: scene.Title[Language], Check: none, Fight: none, Rewards: [reward]);
+            what = Language.Pick($"la tâche de cette scène est accomplie (« {reward} ») ; raconte brièvement comment.", $"this scene's task is done (\"{reward}\"); tell briefly how.");
         }
         else if (optionId == EndOption)
         {

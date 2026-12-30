@@ -115,7 +115,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
         if (await Fate.DiedByActionAsync(outputs, cancellationToken))
             return Engine.Finish(outputs);
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
-        if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
+        if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Director.IsOpen(pendingScene) && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
             await Director.NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
         await Director.ContinueCampaignAsync(outputs, cancellationToken);
         return Engine.Finish(outputs);

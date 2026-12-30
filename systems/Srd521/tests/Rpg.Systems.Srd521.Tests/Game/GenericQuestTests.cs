@@ -77,6 +77,31 @@ public sealed partial class GenericQuestTests
                 Assert.True(drawn.Contains($"{id}/{pool}/{i}") || entries[i]["terrains"] is not null, $"{id}/{pool}/{i} is never drawn.");
     }
 
+    /// <summary>Played with their fights avoided: every task done, one way only, or two voices out of three before the third is offered no more.</summary>
+    [Theory]
+    [InlineData("keys", 3, 5)]
+    [InlineData("captive", 1, 4)]
+    [InlineData("favors", 2, 6)]
+    public async Task AQuestWithTasks_IsPlayedToItsEnd(string id, int least, int scenes)
+    {
+        var quest = QuestFiller.Fill(Frame(id), Rules, Request("highcairn", [3], 3))!.Adventure;
+        var session = GameSession.Create("tasks", "Tasks", Rules, Rules.CreateCharacter(Builds.AtLevel(Pregenerated.OfClass("fighter")!, 3, Rules.Catalog)),
+            Language.French, 4, setting: new GameSetting { World = Setting.World }, adventure: quest);
+        var games = new GameRepository(new MemoryDocumentStore());
+        games.Save(session);
+        var gm = new WalkthroughGameMaster { Fights = false };
+        var recorder = new AutoPlayRecorder(new AutoPlayReport { GameId = session.Id, Language = Language.French });
+        // Once over, the quest gives way to free play: its last state is the one saved before.
+        AdventureProgress? last = null;
+        var player = new AutoPlayer(() => gm.Engine = new GameEngine(games.Find(session.Id), Rules, gm), s => { last = s.Adventure ?? last; games.Save(s); }, new SuggestionPolicy(4), recorder,
+            new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = 80 });
+        var stop = await player.RunAsync();
+        var played = gm.Engine!.Session;
+        Assert.True(stop.Reason == AutoPlayStopReason.Completed, AutoPlayReportWriter.Markdown(recorder.Report, played));
+        Assert.True(AdventureTasks.Done(quest, last!).Count >= least);
+        Assert.True(last!.Visited.Count >= scenes, string.Join(", ", last.Visited));
+    }
+
     [Fact]
     public void TheSameRequest_GivesTheSameQuest_AndPlayedVariantsAreAvoided()
     {

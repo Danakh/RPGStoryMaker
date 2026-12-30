@@ -168,6 +168,15 @@
                             <span class="name">@quest.Title</span>
                             <span class="tags"><span class="tag @(quest.Status == "active" ? "dark" : "")">@quest.StatusLabel</span></span>
                         </summary>
+                        @if (quest.Tasks is { Count: > 0 } tasks)
+                        {
+                            <ul class="quest-tasks">
+                                @foreach (var task in tasks)
+                                {
+                                    <li class="@task.Status"><span aria-hidden="true">@(task.Status switch { "done" => "☑", "closed" => "☒", _ => "☐" })</span> @task.Title <span class="muted">(@task.StatusLabel)</span></li>
+                                }
+                            </ul>
+                        }
                         @LinesOf(T("Notes", "Notes"), quest.Notes)
                         @LinesOf(T("Faits", "Facts"), quest.Facts)
                     </details>

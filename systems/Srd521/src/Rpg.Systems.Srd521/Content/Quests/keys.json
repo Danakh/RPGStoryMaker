@@ -1,0 +1,355 @@
+// Generic gathering: three keys in three places, in the order the player likes (tasks); what the chest holds is the twist.
+// Five scenes: the chest, then a lair (stealth or fight), a stubborn keeper (talk) and a flooded place (exploration), then the chest opened.
+{
+  "id": "keys",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": {
+    "giver": { "at": "start", "pool": "host" }
+  },
+  "fights": [
+    { "id": "nest", "strength": "moderate", "distance": "near", "pool": "beast" }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Anselme Courtois", "en": "Anselm Curtis" },
+        "description": { "fr": "Garde les archives de l'endroit ; trousseau à la ceinture, voix lente.", "en": "Keeps the records of the place; a bunch of keys at the belt, a slow voice." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Perrine Valcourt", "en": "Perrine Vale" },
+        "description": { "fr": "Garde les archives de l'endroit ; mains tachées d'encre, mémoire sans faille.", "en": "Keeps the records of the place; ink-stained hands, a faultless memory." }
+      }
+    ],
+    "keeper": [
+      {
+        "name": { "fr": "Barnabé Quint", "en": "Barnaby Quint" },
+        "description": { "fr": "Vit à l'écart et a hérité d'une des clefs ; barbe taillée au couteau, méfiance de vieux chien.", "en": "Lives apart and inherited one of the keys; a beard trimmed with a knife, an old dog's distrust." }
+      },
+      {
+        "name": { "fr": "Odile Rameau", "en": "Odile Bough" },
+        "description": { "fr": "Vit à l'écart et a hérité d'une des clefs ; châle noué serré, ne jette jamais rien.", "en": "Lives apart and inherited one of the keys; a tightly knotted shawl, never throws anything away." }
+      },
+      {
+        "name": { "fr": "Gaspard Lenoir", "en": "Jasper Black" },
+        "description": { "fr": "Vit à l'écart et a hérité d'une des clefs ; un œil voilé, l'autre très vif.", "en": "Lives apart and inherited one of the keys; one eye clouded, the other very sharp." }
+      }
+    ],
+    "beast": [
+      {
+        "what": { "fr": "des loups", "en": "wolves" },
+        "trace": { "fr": "des os rongés et des touffes de poil gris", "en": "gnawed bones and tufts of gray fur" },
+        "fear": { "fr": "le feu et le bruit les font reculer, et une carcasse les occupe", "en": "fire and noise drive them back, and a carcass keeps them busy" },
+        "leaders": ["wolf", "dire-wolf", "worg", "winter-wolf"],
+        "troops": ["wolf", "dire-wolf", "worg", "winter-wolf"]
+      },
+      {
+        "what": { "fr": "des araignées énormes", "en": "enormous spiders" },
+        "trace": { "fr": "des toiles épaisses comme des draps", "en": "webs as thick as sheets" },
+        "fear": { "fr": "elles craignent la flamme et ne quittent guère leurs toiles", "en": "they fear flame and hardly leave their webs" },
+        "leaders": ["giant-wolf-spider", "giant-spider", "phase-spider"],
+        "troops": ["giant-wolf-spider", "giant-spider", "phase-spider"]
+      },
+      {
+        "what": { "fr": "des sangliers furieux", "en": "furious boars" },
+        "trace": { "fr": "de la terre retournée et des troncs entaillés", "en": "churned earth and gashed trunks" },
+        "fear": { "fr": "ils ne chargent que ce qui s'approche de leur bauge", "en": "they only charge what comes near their wallow" },
+        "leaders": ["boar", "giant-boar"],
+        "troops": ["boar", "giant-boar"]
+      }
+    ],
+    "tower": [
+      {
+        "place": { "fr": "La tour écroulée", "en": "The Fallen Tower" },
+        "look": { "fr": "Trois murs debout, un escalier qui ne mène nulle part, des ronces.", "en": "Three standing walls, a staircase leading nowhere, brambles." }
+      },
+      {
+        "place": { "fr": "Le vieux moulin à vent", "en": "The Old Windmill" },
+        "look": { "fr": "Des ailes sans toile, une porte arrachée, un plancher crevé.", "en": "Sails without canvas, a torn-off door, a gaping floor." }
+      }
+    ],
+    "cellar": [
+      {
+        "place": { "fr": "Le cellier inondé", "en": "The Flooded Cellar" },
+        "look": { "fr": "Des marches qui descendent dans une eau noire ; des barriques flottent.", "en": "Steps going down into black water; casks float." }
+      },
+      {
+        "place": { "fr": "La carrière noyée", "en": "The Drowned Quarry" },
+        "look": { "fr": "Un trou d'eau froide entre des parois taillées ; une cabane à demi engloutie.", "en": "A pit of cold water between cut walls; a hut half swallowed." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": { "fr": "Le coffre contient l'acte de partage des communaux : les terres que louent les familles pauvres leur appartiennent depuis l'origine. Les anciens gardiens ont dispersé les clefs pour que personne ne le lise.", "en": "The chest holds the deed sharing out the commons: the land the poor families rent has been theirs from the start. The former keepers scattered the keys so that nobody would read it." },
+        "clue": { "fr": "un mot du dernier gardien : « ce coffre rendrait la terre à qui la travaille »", "en": "a note from the last keeper: \"this chest would give the land back to those who work it\"" },
+        "said": { "fr": "les anciens gardiens avaient peur d'un papier, pas de voleurs", "en": "the former keepers were afraid of a paper, not of thieves" },
+        "choice": { "fr": "Lire l'acte à voix haute sur la place : les familles se cotisent et donnent {side}. Le remettre {a:giver.name}, qui préparera les esprits avant d'en parler : {side} pour cette patience.", "en": "Read the deed aloud in the square: the families chip in and give {side}. Hand it to {giver.name}, who will prepare people before speaking of it: {side} for that patience." },
+        "one": { "fr": "Acte lu devant tous", "en": "Deed read before everyone" },
+        "two": { "fr": "Acte confié aux archives", "en": "Deed entrusted to the records" }
+      },
+      {
+        "truth": { "fr": "Le coffre devait contenir la réserve de famine. Il est vide, sauf une confession : le dernier gardien, mort depuis, l'a dépensée pour soigner les malades d'une épidémie qu'il a tenue secrète.", "en": "The chest was to hold the famine reserve. It is empty but for a confession: the last keeper, dead since, spent it caring for the sick of an epidemic kept secret." },
+        "clue": { "fr": "une liste de remèdes et de noms, tous barrés le même hiver", "en": "a list of remedies and names, all struck out in the same winter" },
+        "said": { "fr": "le dernier gardien a acheté beaucoup de remèdes, l'année où il n'y avait pas de malades", "en": "the last keeper bought a great many remedies, the year when nobody was sick" },
+        "choice": { "fr": "Révéler la confession : les familles des malades, enfin éclairées, donnent {side}. Dire seulement que le coffre était vide, pour ne pas affoler : {giver.name} donne {side}.", "en": "Reveal the confession: the families of the sick, who know at last, give {side}. Say only that the chest was empty, so as not to alarm anyone: {giver.name} gives {side}." },
+        "one": { "fr": "Confession révélée", "en": "Confession revealed" },
+        "two": { "fr": "Confession tue", "en": "Confession kept quiet" }
+      },
+      {
+        "truth": { "fr": "Le coffre contient les preuves qu'une famille bannie autrefois pour trahison était innocente. {keeper.name} en descend, et n'ose pas le dire.", "en": "The chest holds the proof that a family once banished for treason was innocent. {keeper.name} descends from it, and dares not say so." },
+        "clue": { "fr": "un sceau brisé, avec le nom d'une famille gratté sur la cire", "en": "a broken seal, a family's name scratched off the wax" },
+        "said": { "fr": "une famille chassée jadis avait elle aussi une clef, et on lui a repris jusqu'à son nom", "en": "a family driven out long ago had a key too, and even its name was taken from it" },
+        "choice": { "fr": "Faire réhabiliter la famille devant tous : {giver.name} organise la cérémonie et verse {side}. Remettre les preuves {a:keeper.name}, qui décidera : {side}, tirés d'un vieux bas de laine.", "en": "Have the family's name cleared before everyone: {giver.name} holds the ceremony and gives {side}. Hand the proof to {keeper.name}, who will decide: {side}, out of an old woolen sock." },
+        "one": { "fr": "Famille réhabilitée devant tous", "en": "Family cleared before everyone" },
+        "two": { "fr": "Preuves remises à la descendance", "en": "Proof handed to the descendant" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Les trois clefs {de:start.name}", "en": "The Three Keys of {start.name}" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, veut ouvrir un vieux coffre à trois serrures dont les clefs ont été dispersées. Prime : {bounty} pour les trois.", "en": "{giver.name}, in {start.name}, wants to open an old chest with three locks whose keys were scattered. Bounty: {bounty} for all three." },
+    "hook": { "fr": "{giver.name} montre au personnage un coffre de fer à trois serrures, et un registre qui dit où sont parties les trois clefs. La prime est de {bounty} quand le coffre s'ouvrira.", "en": "{giver.name} shows the character an iron chest with three locks, and a register saying where the three keys went. The bounty is {bounty} once the chest opens." },
+    "background": { "fr": "Les clefs : une à « {tower.place} », devenu un repaire ({beast.what}) ; une chez {keeper.name} ; une au fond de l'eau, à « {cellar.place} ». {twist.truth}", "en": "The keys: one at \"{tower.place}\", now a lair ({beast.what}); one with {keeper.name}; one under water, at \"{cellar.place}\". {twist.truth}" },
+    "quest": {
+      "title": { "fr": "Les trois clefs {de:start.name}", "en": "The Three Keys of {start.name}" },
+      "goal": { "fr": "Rapporter les trois clefs {a:giver.name}, dans l'ordre qu'on veut, et ouvrir le coffre. Prime : {bounty}.", "en": "Bring the three keys to {giver.name}, in any order, and open the chest. Bounty: {bounty}." }
+    },
+    "tasks": [
+      {
+        "id": "tower-key",
+        "title": { "fr": "Trouver la clef de « {tower.place} »", "en": "Find the key of \"{tower.place}\"" }
+      },
+      {
+        "id": "keeper-key",
+        "title": { "fr": "Obtenir la clef {de:keeper.name}", "en": "Get {keeper.name}'s key" }
+      },
+      {
+        "id": "cellar-key",
+        "title": { "fr": "Repêcher la clef de « {cellar.place} »", "en": "Fish out the key of \"{cellar.place}\"" }
+      }
+    ],
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-keeper",
+        "name": "{keeper.name}",
+        "description": "{keeper.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth} {keeper.name} ne cède la clef qu'à quelqu'un qui dit ce qu'on fera du coffre.", "en": "{twist.truth} {keeper.name} only gives the key up to someone who says what will be done with the chest." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "chest",
+        "title": { "fr": "Le coffre à trois serrures", "en": "The Chest with Three Locks" },
+        "goal": { "fr": "Apprendre où sont les trois clefs et choisir par où commencer.", "en": "Learn where the three keys are and choose where to begin." },
+        "place": "{giver.place}",
+        "notes": { "fr": "{giver.name} lit le registre : une clef est restée à « {tower.place} », une est chez {keeper.name}, une a coulé avec le reste à « {cellar.place} ». {giver.name} ignore ce que contient le coffre, et trouve étrange qu'on ait pris tant de peine. Les trois endroits sont à moins d'une heure ; l'ordre est au choix du joueur. La prime, {bounty}, se paie quand le coffre s'ouvre. Pas de combat ici.", "en": "{giver.name} reads the register: one key stayed at \"{tower.place}\", one is with {keeper.name}, one sank with the rest at \"{cellar.place}\". {giver.name} does not know what the chest holds, and finds it odd that anyone took such pains. All three places are less than an hour away; the order is the player's choice. The bounty, {bounty}, is paid when the chest opens. No fight here." },
+        "npcs": ["{giver.id}"],
+        "checks": [
+          {
+            "action": { "fr": "Examiner le coffre", "en": "Examining the chest" },
+            "check": { "fr": "Investigation, DD {dc.easy}", "en": "Investigation, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "des traces de cire et de larmes de plomb : on l'a scellé en hâte, pour cacher plus que pour protéger", "en": "traces of wax and drops of lead: it was sealed in haste, to hide more than to protect" },
+            "failure": { "fr": "du fer, trois serrures, et aucune envie de céder", "en": "iron, three locks, and no wish to give way" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "tower",
+            "when": { "fr": "Le personnage part pour « {tower.place} ».", "en": "The character sets out for \"{tower.place}\"." }
+          },
+          {
+            "scene": "keeper",
+            "when": { "fr": "Le personnage va voir {keeper.name}.", "en": "The character goes to see {keeper.name}." }
+          },
+          {
+            "scene": "cellar",
+            "when": { "fr": "Le personnage part pour « {cellar.place} ».", "en": "The character sets out for \"{cellar.place}\"." }
+          }
+        ]
+      },
+      {
+        "id": "tower",
+        "task": "tower-key",
+        "title": { "fr": "La clef du repaire", "en": "The Key in the Lair" },
+        "goal": { "fr": "Prendre la clef accrochée au fond du repaire.", "en": "Take the key hanging at the back of the lair." },
+        "location": { "name": "{tower.place}", "description": "{tower.look}" },
+        "notes": { "fr": "{tower.look} L'endroit est devenu un repaire : {beast.what}. On voit {beast.trace}. La clef pend à un clou, tout au fond, près d'une sacoche où l'on lit : {twist.clue}. Pour éviter le combat : {beast.fear}. Il éclate si on approche sans précaution ou si une tentative échoue ; ensuite, la clef est à portée de main.", "en": "{tower.look} The place has become a lair: {beast.what}. There are {beast.trace}. The key hangs from a nail, at the very back, by a satchel in which one reads: {twist.clue}. To avoid the fight: {beast.fear}. It breaks out if one comes near carelessly or if an attempt fails; afterwards, the key is within reach." },
+        "checks": [
+          {
+            "action": { "fr": "Se glisser jusqu'à la clef", "en": "Slipping up to the key" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la clef est décrochée sans un bruit (récompenses « Repaire traversé sans combat » et « Clef du repaire en main » atteintes)", "en": "the key comes off its nail without a sound (rewards \"Lair crossed without a fight\" and \"Key of the lair in hand\" reached)" },
+            "failure": { "fr": "une pierre roule : le combat éclate", "en": "a stone rolls: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Éloigner les bêtes", "en": "Drawing the beasts away" },
+            "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "le repaire se vide, le temps de prendre la clef (récompenses « Repaire traversé sans combat » et « Clef du repaire en main » atteintes)", "en": "the lair empties, long enough to take the key (rewards \"Lair crossed without a fight\" and \"Key of the lair in hand\" reached)" },
+            "failure": { "fr": "elles ne sont pas dupes : le combat éclate", "en": "they are not fooled: the fight breaks out" }
+          }
+        ],
+        "clues": [
+          { "fr": "{twist.clue}", "en": "{twist.clue}" }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat dans le repaire", "en": "Fight in the lair" },
+            "description": { "fr": "Les bêtes du repaire ({fight.nest}), si on approche sans précaution ou si une tentative échoue.", "en": "The beasts of the lair ({fight.nest}), if one comes near carelessly or if an attempt fails." },
+            "foes": "{foes.nest}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Clef du repaire en main", "en": "Key of the lair in hand" },
+            "grants": "{grants.small}",
+            "achieves": true
+          },
+          {
+            "label": { "fr": "Repaire traversé sans combat", "en": "Lair crossed without a fight" },
+            "grants": "{grants.avoid.nest}",
+            "avoids": "Fight in the lair"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "keeper",
+            "when": { "fr": "Le personnage va voir {keeper.name}.", "en": "The character goes to see {keeper.name}." }
+          },
+          {
+            "scene": "cellar",
+            "when": { "fr": "Le personnage part pour « {cellar.place} ».", "en": "The character sets out for \"{cellar.place}\"." }
+          },
+          {
+            "scene": "opening",
+            "when": { "fr": "Le personnage a les trois clefs et retourne voir {giver.name}.", "en": "The character has all three keys and goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "keeper",
+        "task": "keeper-key",
+        "title": { "fr": "La clef {de:keeper.name}", "en": "{keeper.name}'s Key" },
+        "goal": { "fr": "Obtenir que {keeper.name} cède sa clef.", "en": "Get {keeper.name} to give up the key." },
+        "location": {
+          "name": { "fr": "La maison {de:keeper.name}", "en": "{keeper.name}'s House" },
+          "description": { "fr": "Une maison basse à l'écart, des volets mi-clos, un chien qui n'aboie pas.", "en": "A low house set apart, half-closed shutters, a dog that does not bark." }
+        },
+        "notes": { "fr": "{keeper.name} porte la clef au cou et ne la vend pas. On peut parler franchement, ruser, ou rendre service (réparer le toit, veiller une nuit). {keeper.name} finit par dire : {twist.said}. Si tout échoue, {keeper.name} cède la clef contre la promesse que le coffre sera ouvert en public. Pas de combat ici.", "en": "{keeper.name} wears the key around the neck and does not sell it. One may speak plainly, trick, or do a good turn (mend the roof, keep watch for a night). {keeper.name} ends up saying: {twist.said}. If all else fails, {keeper.name} gives the key up against the promise that the chest will be opened in public. No fight here." },
+        "npcs": ["quest-keeper"],
+        "checks": [
+          {
+            "action": { "fr": "Gagner la confiance {de:keeper.name}", "en": "Winning {keeper.name}'s trust" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la clef change de main (récompense « Clef remise de plein gré » atteinte)", "en": "the key changes hands (reward \"Key given up\" reached)" },
+            "failure": { "fr": "{keeper.name} demande d'abord un service, ou une promesse", "en": "{keeper.name} asks for a good turn first, or a promise" }
+          },
+          {
+            "action": { "fr": "Comprendre ce que craint {keeper.name}", "en": "Understanding what {keeper.name} fears" },
+            "check": { "fr": "Intuition, DD {dc.easy}", "en": "Insight, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "{keeper.name} craint ce que contient le coffre, pas les voleurs", "en": "{keeper.name} fears what the chest holds, not thieves" },
+            "failure": { "fr": "un visage fermé comme une porte", "en": "a face shut like a door" }
+          }
+        ],
+        "clues": [
+          { "fr": "{twist.said}", "en": "{twist.said}" }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Clef remise de plein gré", "en": "Key given up" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "tower",
+            "when": { "fr": "Le personnage part pour « {tower.place} ».", "en": "The character sets out for \"{tower.place}\"." }
+          },
+          {
+            "scene": "cellar",
+            "when": { "fr": "Le personnage part pour « {cellar.place} ».", "en": "The character sets out for \"{cellar.place}\"." }
+          },
+          {
+            "scene": "opening",
+            "when": { "fr": "Le personnage a les trois clefs et retourne voir {giver.name}.", "en": "The character has all three keys and goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "cellar",
+        "task": "cellar-key",
+        "title": { "fr": "La clef sous l'eau", "en": "The Key Under Water" },
+        "goal": { "fr": "Repêcher la clef.", "en": "Fish out the key." },
+        "location": { "name": "{cellar.place}", "description": "{cellar.look}" },
+        "notes": { "fr": "{cellar.look} La clef est dans une cassette, sous deux hauteurs d'homme d'eau froide. On peut plonger, vider l'eau par une vieille vanne rouillée, ou la pêcher avec un crochet et de la patience. Un échec coûte du temps et du froid, jamais la clef : on recommence autrement. Pas de combat ici.", "en": "{cellar.look} The key is in a small box, under twice a man's height of cold water. One may dive, drain the water through a rusty old sluice, or fish for it with a hook and patience. A failure costs time and cold, never the key: one tries again another way. No fight here." },
+        "checks": [
+          {
+            "action": { "fr": "Plonger jusqu'à la cassette", "en": "Diving down to the box" },
+            "check": { "fr": "Athlétisme, DD {dc.medium}", "en": "Athletics, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la cassette remonte, la clef dedans (récompense « Clef repêchée » atteinte)", "en": "the box comes up, the key inside (reward \"Key fished out\" reached)" },
+            "failure": { "fr": "le souffle manque ; la cassette a glissé un peu plus loin", "en": "breath runs out; the box has slipped a little further" }
+          },
+          {
+            "action": { "fr": "Trouver comment vider l'eau", "en": "Finding how to drain the water" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "une vanne cède, l'eau baisse et la cassette apparaît (récompense « Clef repêchée » atteinte)", "en": "a sluice gives way, the water sinks and the box shows (reward \"Key fished out\" reached)" },
+            "failure": { "fr": "la vanne grince et ne bouge pas : il faudra un levier", "en": "the sluice creaks and does not move: it will take a lever" }
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Clef repêchée", "en": "Key fished out" },
+            "grants": "{grants.small}",
+            "achieves": true
+          }
+        ],
+        "exits": [
+          {
+            "scene": "tower",
+            "when": { "fr": "Le personnage part pour « {tower.place} ».", "en": "The character sets out for \"{tower.place}\"." }
+          },
+          {
+            "scene": "keeper",
+            "when": { "fr": "Le personnage va voir {keeper.name}.", "en": "The character goes to see {keeper.name}." }
+          },
+          {
+            "scene": "opening",
+            "when": { "fr": "Le personnage a les trois clefs et retourne voir {giver.name}.", "en": "The character has all three keys and goes back to {giver.name}." },
+            "needs": {}
+          }
+        ]
+      },
+      {
+        "id": "opening",
+        "title": { "fr": "Le coffre ouvert", "en": "The Chest Opened" },
+        "goal": { "fr": "Ouvrir le coffre et décider de ce qu'on fait de son contenu.", "en": "Open the chest and decide what becomes of what it holds." },
+        "place": "{giver.place}",
+        "notes": { "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} »), avec {keeper.name}. Les trois clefs tournent ensemble. {twist.truth} {giver.name} paie {bounty}. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.", "en": "Back with {giver.name} (change_location \"{giver.placeName}\"), {keeper.name} being there. The three keys turn together. {twist.truth} {giver.name} pays {bounty}. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter." },
+        "npcs": ["{giver.id}", "quest-keeper"],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Coffre ouvert et prime versée", "en": "Chest opened and bounty paid" },
+            "grants": "{grants.bounty}"
+          },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Les trois clefs {de:start.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Three Keys of {start.name}\" completed (update_quest)." }
+      }
+    ]
+  }
+}

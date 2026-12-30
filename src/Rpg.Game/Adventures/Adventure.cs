@@ -45,6 +45,8 @@ public sealed record Adventure
     public required LocalizedText Background { get; init; }
     /// <summary>Main quest, added to the world when the game is created.</summary>
     public AdventureQuest? Quest { get; init; }
+    /// <summary>What it asks for in any order, or one way among several (<see cref="AdventureTasks"/>); empty: its scenes follow one another.</summary>
+    public IReadOnlyList<AdventureTask> Tasks { get; init; } = [];
     public IReadOnlyList<AdventureNpc> Npcs { get; init; } = [];
     /// <summary>
     /// What the character knows of when the adventure starts (the campaign glossary): ids of the adventure's NPCs, of
@@ -311,6 +313,7 @@ public sealed record Adventure
             }
         }
 
+        errors.AddRange(AdventureTasks.Errors(this));
         foreach (var id in Known.Where(id => !KnowsAtStart(id, setting)))
             errors.Add($"{Id}: known \"{id}\" is neither an NPC of the adventure, a scene with a place, nor a place or NPC of its world.");
         Duplicates(Known, "known", errors);
@@ -344,7 +347,7 @@ public sealed record Adventure
         foreach (var reward in scene.PlannedRewards)
         {
             var name = reward.Label.English.Length > 0 ? reward.Label.English : reward.Label.French;
-            if (reward.Grants.Count == 0)
+            if (reward.Grants.Count == 0 && !reward.Achieves)
                 errors.Add($"{where}: the planned reward \"{name}\" grants nothing.");
             foreach (var grant in reward.Grants)
             {
@@ -439,6 +442,8 @@ public sealed record AdventureScene
     public required LocalizedText Title { get; init; }
     /// <summary>What the character has to achieve or find out in this scene.</summary>
     public required LocalizedText Goal { get; init; }
+    /// <summary>Id of the task (<see cref="Adventure.Tasks"/>) this scene belongs to: no way leads into it any more once that task is settled. Null: none.</summary>
+    public string? Task { get; init; }
     /// <summary>For the GM: situation, what happens, how NPCs behave, ways to succeed.</summary>
     public required LocalizedText Notes { get; init; }
     public AdventureLocation? Location { get; init; }
@@ -564,7 +569,9 @@ public sealed record AdventureFoe(string Creature, int Count = 1, string? Distan
 /// of getting past it without fighting, lost once that fight starts (a won fight already grants its XP).</param>
 /// <param name="Choice">Name shared by the scene's rewards that are the ways of one decision of the player (tell the truth or keep
 /// quiet): the engine grants only one of them, and the final scene does not conclude before the player was asked.</param>
-public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null)
+/// <param name="Achieves">Its objective is the task of the scene (<see cref="AdventureScene.Task"/>): given, the task is done. It may grant nothing else.</param>
+public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Achieves = false)
 {
     /// <summary>What was promised, when an advance was taken off <see cref="Grants"/> or the reward was negotiated (<see cref="QuestAdvance"/>); null: neither.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -576,7 +583,8 @@ public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElem
 }
 
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>
-public sealed record AdventureExit(string Scene, LocalizedText When);
+/// <param name="Needs">What must be done before this way opens; null: nothing.</param>
+public sealed record AdventureExit(string Scene, LocalizedText When, ExitNeeds? Needs = null);
 
 /// <summary>Where a game stands in its adventure (persisted in <see cref="GameSession.Adventure"/>).</summary>
 public sealed class AdventureProgress

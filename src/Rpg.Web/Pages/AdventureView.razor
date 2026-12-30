@@ -41,6 +41,16 @@ else
             {
                 <p>@T("Quête", "Quest")@Colon <strong>@quest.Title</strong> — @quest.Goal</p>
             }
+            @if (adventure.Tasks is { Count: > 0 } tasks)
+            {
+                <p>@T("Tâches, dans l’ordre du joueur", "Tasks, in the player's order")@Colon</p>
+                <ul>
+                    @foreach (var task in tasks)
+                    {
+                        <li>@task.Title@(task.Choice is null ? "" : T(" (une façon au choix)", " (one way to choose)"))</li>
+                    }
+                </ul>
+            }
             @if (!Spoilers)
             {
                 <p class="muted">@T("L’accroche, le contexte, les PNJ et les scènes sont des secrets du MJ : cochez « Révéler les secrets » pour les lire.",
@@ -99,6 +109,10 @@ else
                                 <span class="tag dark">@T("fin", "end")</span>
                             }
                         </h3>
+                        @if (scene.Task is not null)
+                        {
+                            <p><strong>@T("Tâche", "Task")@Colon</strong> @scene.Task</p>
+                        }
                         <p><strong>@T("Objectif", "Goal")@Colon</strong> @scene.Goal</p>
                         @if (scene.PlaceName is not null)
                         {
@@ -205,7 +219,11 @@ else
                                 @foreach (var reward in scene.PlannedRewards)
                                 {
                                     <li>
-                                        <strong>@reward.Label</strong> — @reward.Grants
+                                        <strong>@reward.Label</strong>@(reward.Grants.Length > 0 ? $" — {reward.Grants}" : "")
+                                        @if (reward.Achieves)
+                                        {
+                                            <span> (@T("accomplit la tâche", "does the task"))</span>
+                                        }
                                         @if (reward.Item is not null)
                                         {
                                             <span> (@T("objet posé ici", "item put down here")@Colon @reward.Item)</span>

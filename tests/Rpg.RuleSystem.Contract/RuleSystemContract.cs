@@ -940,6 +940,46 @@ public abstract class RuleSystemContract
         Assert.Contains("Saw Tam leave at night.", quest.Background[language]);
     }
 
+    /// <summary>The author may leave the order of the scenes to the player, or have one of them be enough: each is a task, with its fight and its reward.</summary>
+    [Theory]
+    [InlineData(TailoredQuest.AnyOrder)]
+    [InlineData(TailoredQuest.OneWay)]
+    [InlineData(TailoredQuest.InOrder)]
+    public async Task AWrittenQuest_MayLeaveTheOrderToThePlayer(string course)
+    {
+        var plan = JsonSerializer.SerializeToNode(PlanOf())!.AsObject();
+        plan["course"] = course;
+        plan["scenes"]![0]!["task"] = "Search the shore.";
+        var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan.ToJsonString()]);
+        var saved = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var again = walker.Engine = new GameEngine(saved, Rules, new Rpg.AI.ModelSet(walker, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await again.ForceProgressAsync(again.ProgressOptions[0].Id);
+        Assert.Contains("\"course\"", author.Requests[1].JsonSchema!.Schema.GetRawText());
+
+        var quest = again.Adventure!;
+        Assert.Equal(["start", "step1", "step2", "end"], quest.Scenes.Select(s => s.Id));
+        if (course == TailoredQuest.InOrder)
+            Assert.Empty(quest.Tasks);
+        else
+        {
+            // What the player reads: the author's words, or the scene's title.
+            Assert.Equal(["Search the shore", "The Steeple"], quest.Tasks.Select(t => t.Title.English));
+            Assert.All(quest.Tasks, t => Assert.Equal(course == TailoredQuest.OneWay, t.Choice is not null));
+            Assert.Equal(["step1", "step2"], quest.Scenes[0].Exits.Select(e => e.Scene));
+            Assert.Equal(["step1", "end"], quest.Scenes[2].Exits.Select(e => e.Scene));
+        }
+
+        for (int i = 0; i < 40 && again.QuestsCompleted == 0; i++)
+        {
+            while (saved.PendingRolls.Count > 0)
+                await again.RollAsync();
+            if (again.QuestsCompleted == 0)
+                await again.PlayAsync(saved.Suggestions.FirstOrDefault() ?? "I go on.");
+        }
+        Assert.Equal(1, again.QuestsCompleted);
+    }
+
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>
     [Fact]
     public void EveryChoiceLeftToTheAuthor_IsOneTheSystemPlays()

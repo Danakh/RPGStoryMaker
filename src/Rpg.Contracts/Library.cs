@@ -113,7 +113,10 @@ public sealed record CampaignDetailDto(string Id, string Title, string Summary, 
 /// <param name="PartySize">Recommended number of party members (hero and companions).</param>
 public sealed record AdventureDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto? World, int Level,
     int SceneCount, string? Hook, string? Background, QuestViewDto? Quest, IReadOnlyList<AdventureNpcViewDto> Npcs, IReadOnlyList<SceneViewDto> Scenes,
-    IReadOnlyList<ContentRefDto> Campaigns, bool OwnWorld = false, int PartySize = 1);
+    IReadOnlyList<ContentRefDto> Campaigns, bool OwnWorld = false, int PartySize = 1, IReadOnlyList<TaskViewDto>? Tasks = null);
+
+/// <summary>Something the adventure asks for in any order, or one way among those of the same choice.</summary>
+public sealed record TaskViewDto(string Id, string Title, string? Choice);
 
 public sealed record QuestViewDto(string Title, string Goal);
 
@@ -124,10 +127,10 @@ public sealed record AdventureNpcViewDto(string Id, string Name, string Descript
 /// <param name="Npcs">NPCs met there (adventure's or world's).</param>
 public sealed record SceneViewDto(string Id, string Title, string Goal, string Notes, string? PlaceId, string? PlaceName, string? PlaceDescription,
     IReadOnlyList<ContentRefDto> Npcs, IReadOnlyList<CheckViewDto> Checks, IReadOnlyList<string> Clues, IReadOnlyList<EncounterViewDto> Encounters,
-    string? Rewards, IReadOnlyList<ExitViewDto> Exits, IReadOnlyList<ItemViewDto> Items, IReadOnlyList<RewardViewDto>? PlannedRewards = null);
+    string? Rewards, IReadOnlyList<ExitViewDto> Exits, IReadOnlyList<ItemViewDto> Items, IReadOnlyList<RewardViewDto>? PlannedRewards = null, string? Task = null);
 
 /// <summary>A planned reward of a scene: its objective, what it grants, the item it needs put down there, the fight it avoids.</summary>
-public sealed record RewardViewDto(string Label, string Grants, string? Item, string? Avoids);
+public sealed record RewardViewDto(string Label, string Grants, string? Item, string? Avoids, bool Achieves = false);
 
 /// <param name="Check">The roll in the system's terms ("Intimidation, DC 12").</param>
 /// <param name="Planned">The engine requests the roll itself (planned roll).</param>

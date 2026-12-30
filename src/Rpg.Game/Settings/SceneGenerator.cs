@@ -78,7 +78,13 @@ public static class SceneGenerator
         var left = adventure.FindScene(request.SceneId)!;
         var errors = new List<string>();
         // Its id is the engine's; its title must be new (the GM names scenes by title).
-        scene = scene with { Id = request.NewSceneId, Fails = false };
+        // Part of the same task as the scene left, which alone can do it.
+        scene = scene with
+        {
+            Id = request.NewSceneId, Fails = false, Task = left.Task,
+            PlannedRewards = [.. scene.PlannedRewards.Select(r => r with { Achieves = false })],
+            Exits = [.. scene.Exits.Select(e => e with { Needs = left.Exits.FirstOrDefault(x => x.Scene == e.Scene)?.Needs })],
+        };
         if (adventure.Scenes.Any(s => World.WorldState.SameName(s.Title[l], scene.Title[l])))
             errors.Add(l.Pick($"le titre « {scene.Title[l]} » est déjà celui d'une scène de l'aventure : donne-lui un titre nouveau",
                 $"the title \"{scene.Title[l]}\" is already a scene's of the adventure: give it a new title"));

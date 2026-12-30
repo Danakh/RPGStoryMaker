@@ -365,7 +365,9 @@ public static class QuestAuthor
         var question = texts.TakeAny("ending.question", read.Ending?.Question, LongestPlanText);
         var ending = new PlanEnding(texts.Take("ending.title", read.Ending?.Title, LongestTitle), texts.Take("ending.notes", read.Ending?.Notes, LongestPlanText), question,
             question.Length == 0 ? "" : texts.Take("ending.one", read.Ending?.One, LongestPlanLabel), question.Length == 0 ? "" : texts.Take("ending.two", read.Ending?.Two, LongestPlanLabel));
-        var plan = new QuestPlan(texts.Take("hook", read.Hook, LongestPlanText), texts.Take("background", read.Background, LongestPlanText), people, opening, scenes, ending);
+        var plan = new QuestPlan(texts.Take("hook", read.Hook, LongestPlanText), texts.Take("background", read.Background, LongestPlanText), people, opening, scenes, ending,
+            // Anything else is the order of the scenes: not worth writing the quest again.
+            brief.Goal is null ? TailoredQuest.Courses.FirstOrDefault(c => string.Equals(c, read.Course?.Trim(), StringComparison.OrdinalIgnoreCase)) : null);
 
         if (scenes.Count is < TailoredQuest.LeastScenes or > TailoredQuest.MostScenes)
             errors.Add(l.Pick($"scenes : {scenes.Count}, il en faut de {TailoredQuest.LeastScenes} à {TailoredQuest.MostScenes}", $"scenes: {scenes.Count}, there must be {TailoredQuest.LeastScenes} to {TailoredQuest.MostScenes}"));
@@ -384,6 +386,8 @@ public static class QuestAuthor
             errors.Add(l.Pick("ending : « one » et « two » sont deux choix différents", "ending: \"one\" and \"two\" are two different choices"));
         if (scenes.Select(s => s.Fight?.Who).OfType<string>().GroupBy(TextKeys.Normalize).Any(g => g.Count() > 1))
             errors.Add(l.Pick("scenes : deux combats ont le même « who », donne-leur des noms différents", "scenes: two fights have the same \"who\", give them different names"));
+        if (plan.Course is TailoredQuest.AnyOrder or TailoredQuest.OneWay && scenes.GroupBy(s => TextKeys.Normalize(s.Task is { Length: > 0 } task ? task : s.Title)).Any(g => g.Count() > 1))
+            errors.Add(l.Pick("scenes : deux scènes ont la même « task », dis pour chacune ce qu'il y a à y faire", "scenes: two scenes have the same \"task\", say for each what is to be done there"));
         if (errors.Count > 0)
             return (null, null, errors);
         var (quest, invalid) = Make(request, brief, plan, rules);
@@ -415,7 +419,7 @@ public static class QuestAuthor
                 texts.Take($"{at}.notes", scene.Notes, LongestPlanText), 
                 // An extra the list of people does not have ("a lookout") is in the notes, and not worth writing the quest again.
                 NotOfTheParty(scene.People),
-                Checks(at, scene.Checks), texts.TakeAny($"{at}.clue", scene.Clue, LongestPlanText), fight);
+                Checks(at, scene.Checks), texts.TakeAny($"{at}.clue", scene.Clue, LongestPlanText), fight, texts.TakeAny($"{at}.task", scene.Task, LongestPlanLabel));
         }
 
         IReadOnlyList<string> NotOfTheParty(IReadOnlyList<string>? names) => [.. (names ?? []).OfType<string>().Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))];
@@ -452,7 +456,7 @@ public static class QuestAuthor
         // The one who pays is there, else those the author says.
         if (brief.Goal is not null)
             opening.Insert(3, "people", Array(String()));
-        return Object(new()
+        var plan = new JsonObject
         {
             ["background"] = String(),
             ["people"] = Array(Object(new() { ["name"] = String(), ["description"] = String(), ["attitude"] = Enum(["friendly", "indifferent", "hostile"]), ["secret"] = String() })),
@@ -471,7 +475,15 @@ public static class QuestAuthor
                 ["fight"] = Object(new() { ["who"] = String(), ["foe"] = Enum(foes), ["followers"] = Enum(foes), ["leader"] = String(), ["avoid"] = String() }),
             })),
             ["ending"] = Object(new() { ["title"] = String(), ["notes"] = String(), ["question"] = String(), ["one"] = String(), ["two"] = String() }),
-        });
+        };
+        // Said before the scenes are written: they are not told the same way.
+        if (brief.Goal is null)
+        {
+            plan.Insert(1, "course", Enum(TailoredQuest.Courses));
+            plan["scenes"]!["items"]!["properties"]!.AsObject().Insert(1, "task", String());
+            plan["scenes"]!["items"]!["required"]!.AsArray().Insert(1, "task");
+        }
+        return Object(plan);
     }
 
     private static string PlanMaterial(QuestAuthorRequest request, QuestBrief brief, ITailoredQuestRules rules)
@@ -534,11 +546,17 @@ public static class QuestAuthor
 
         Réponds par un unique objet JSON, tout en français (sauf les valeurs imposées) :
         - "background" : pour le maître du jeu, la vérité complète : qui a fait quoi, pourquoi, et ce qui arrivera si personne n'agit.
-        - "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
+        {(personal ? "" : """
+        - "course" : comment les scènes s'enchaînent. "inOrder" : chacune mène à la suivante. "anyOrder" : l'objectif demande plusieurs choses (trois objets, trois témoins, trois lieux), le joueur les fait dans l'ordre qu'il veut, toutes. "oneWay" : chaque scène est une façon différente d'atteindre tout l'objectif (par la ruse, par la force, par quelqu'un qui aide), le joueur en choisit une et une seule suffit. Prends ce qui va à l'objectif.
+
+        """)}- "people" : une à quatre personnes de la quête{(personal ? "" : ", en plus de celle qui paie")}. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
         - "hook" : la situation au moment où le {(personal ? "personnage se met en route" : "joueur accepte")}.
         - "opening" : la première scène, {(personal ? "là où est le personnage : la première piste, comment il la suit, à qui il peut parler, et par où commencer. \"people\" : les noms des personnes présentes, ou []." : "avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.")}
-        - "scenes" : deux à quatre scènes, dans l'ordre, chacune menant à la suivante. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière.
-          - "goal" : ce que le personnage doit y apprendre ou y faire. "place" : un seul lieu, son nom ; "placeDescription" : ce qu'on y voit.
+        - "scenes" : deux à quatre scènes, {(personal ? "dans l'ordre, chacune menant à la suivante" : "selon \"course\" ; hors de \"inOrder\", chacune se suffit à elle-même, dans un lieu à elle, et aucune ne suppose qu'une autre a été jouée")}. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière.
+        {(personal ? "" : """
+          - "task" : ce qu'il y a à y faire, en quelques mots, tel que le joueur le lit dans son journal dès le début, sans rien révéler ; "" quand "course" vaut "inOrder".
+
+        """)}  - "goal" : ce que le personnage doit y apprendre ou y faire. "place" : un seul lieu, son nom ; "placeDescription" : ce qu'on y voit.
           - "notes" : des consignes pour le maître du jeu, pas un récit : ce qui s'y trouve, comment les gens réagissent, deux façons de réussir, et ce qui mène à la scène suivante même après un échec.
           - "people" : les noms des personnes présentes. "clue" : ce qu'on y découvre à coup sûr, ou "".
           - "checks" : une à trois tentatives probables. "action" en quelques mots, "success" et "failure" : ce qui est appris ou ce qui arrive, court. "avoidsFight" : vrai quand réussir règle la scène sans combattre.
@@ -556,11 +574,17 @@ public static class QuestAuthor
 
         Answer with a single JSON object, all in English:
         - "background": for the game master, the whole truth: who did what, why, and what will happen if nobody acts.
-        - "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
+        {(personal ? "" : """
+        - "course": how the scenes follow one another. "inOrder": each leads to the next. "anyOrder": the objective asks for several things (three objects, three witnesses, three places), the player does them in the order they like, all of them. "oneWay": each scene is a different way to reach the whole objective (by cunning, by force, through someone who helps), the player picks one and one is enough. Take what suits the objective.
+
+        """)}- "people": one to four people of the quest{(personal ? "" : ", besides the one who pays")}. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
         - "hook": the situation at the moment the {(personal ? "character sets out" : "player accepts")}.
         - "opening": the first scene, {(personal ? "where the character is: the first lead, how they follow it, whom they can talk to, and where to begin. \"people\": the names of those present, or []." : "with the person who pays, where they are. What they tell, and where to begin.")}
-        - "scenes": two to four scenes, in order, each leading to the next. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest.
-          - "goal": what the character has to learn or do there. "place": a single place, its name; "placeDescription": what is seen there.
+        - "scenes": two to four scenes, {(personal ? "in order, each leading to the next" : "as \"course\" says; outside \"inOrder\", each stands by itself, in a place of its own, and none assumes that another was played")}. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest.
+        {(personal ? "" : """
+          - "task": what is to be done there, in a few words, as the player reads it in their journal from the start, giving nothing away; "" when "course" is "inOrder".
+
+        """)}  - "goal": what the character has to learn or do there. "place": a single place, its name; "placeDescription": what is seen there.
           - "notes": instructions for the game master, not a tale: what is there, how people react, two ways to succeed, and what leads to the next scene even after a failure.
           - "people": the names of those present. "clue": what is found there for certain, or "".
           - "checks": one to three likely attempts. "action" in a few words, "success" and "failure": what is learned or what happens, short. "avoidsFight": true when succeeding settles the scene without fighting.

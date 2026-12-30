@@ -193,7 +193,8 @@ public sealed class WalkthroughGameMaster : ILlmProvider
     /// <summary>The first exit of the scene leading to a scene not visited yet, else its first exit; null in the final scene.</summary>
     private static AdventureScene? NextExit(Adventure adventure, AdventureProgress progress, AdventureScene scene)
     {
-        var exits = scene.Exits.Select(e => adventure.FindScene(e.Scene)!).ToList();
+        // It names the scene's rewards as it leaves: its task is done.
+        var exits = (adventure.Tasks.Count == 0 ? scene.Exits : AdventureTasks.OpenOnceDone(adventure, progress)).Select(e => adventure.FindScene(e.Scene)!).ToList();
         return exits.FirstOrDefault(s => !progress.Visited.Contains(s.Id)) ?? exits.FirstOrDefault();
     }
 }

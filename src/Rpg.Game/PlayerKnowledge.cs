@@ -1,3 +1,4 @@
+using Rpg.Game.Adventures;
 using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
@@ -19,7 +20,7 @@ public static class PlayerKnowledge
         var story = session.Story;
         var quests = session.World.Quests
             .Select(q => new JournalQuest(q.Id, q.Title, q.Status, [.. q.Notes],
-                [.. session.World.Facts.Where(f => f.Subjects.Contains(Fact.QuestSubject(q.Id))).Select(f => f.Text)]))
+                [.. session.World.Facts.Where(f => f.Subjects.Contains(Fact.QuestSubject(q.Id))).Select(f => f.Text)], Tasks(session, q)))
             // Open quests first, then the closed ones, each in the order they were given.
             .OrderBy(q => q.Status == QuestStatus.Active ? 0 : 1)
             .ToList();
@@ -29,6 +30,16 @@ public static class PlayerKnowledge
             .ToList();
         return new PlayerJournal(CampaignGlossary.Of(session.World), quests, story.Chronicle, story.ChronicledChapters, chapters,
             [.. story.Notes], story.Time, Situation(session));
+    }
+
+    /// <summary>What the quest being followed asks for, in any order: done or not; none for any other quest.</summary>
+    private static IReadOnlyList<JournalTask> Tasks(GameSession session, Quest quest)
+    {
+        if (session.Adventure is not { } progress || session.Setting?.FindAdventure(progress.AdventureId) is not { Tasks.Count: > 0, Quest: { } followed } adventure
+            || !WorldState.SameName(followed.Title[session.Language], quest.Title))
+            return [];
+        var done = AdventureTasks.Done(adventure, progress);
+        return [.. adventure.Tasks.Select(t => new JournalTask(t.Title[session.Language], AdventureTasks.StatusOf(adventure, t, done)))];
     }
 
     /// <summary>
@@ -233,7 +244,18 @@ public sealed record SituationReputation(string Faction, int Value);
 public sealed record SituationDeadline(string Quest, long Due);
 
 /// <param name="Facts">Facts recorded about the quest during the game.</param>
-public sealed record JournalQuest(string Id, string Title, QuestStatus Status, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts);
+/// <param name="Tasks">What it asks for in any order (<see cref="AdventureTasks"/>); empty: nothing of the kind.</param>
+public sealed record JournalQuest(string Id, string Title, QuestStatus Status, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts, IReadOnlyList<JournalTask> Tasks);
+
+public sealed record JournalTask(string Title, TaskState State)
+{
+    public LocalizedText StateLabel => State switch
+    {
+        TaskState.Done => new("fait", "done"),
+        TaskState.Closed => new("plus nécessaire", "not needed any more"),
+        _ => new("à faire", "to do"),
+    };
+}
 
 /// <param name="Summary">Null while the chapter goes on.</param>
 /// <param name="Digest">The first <paramref name="DigestedScenes"/> scenes told in one text (a long chapter).</param>

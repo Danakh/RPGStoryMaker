@@ -82,7 +82,9 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         Inputs.Take(response);
 
         // The scene was validated by AskGmAsync; an invalid title kept by the fallback leaves the character in the current one.
-        var answer = new Answer(response, Adventure is null ? null : AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!), Session);
+        // One kept although its way out is still closed (its task not done) leaves the character there too.
+        var answer = new Answer(response, Adventure is null ? null : AdventureActions.LockedScene(response, Adventure, Session.Adventure!) is null
+            ? AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!) : new AdventureActions.SceneChange(null, false, null), Session);
         if (held is { } waiting)
             answer.Reports.Add(waiting.Report);
         TakePlanned(answer);
@@ -207,10 +209,25 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         }
         foreach (var reward in rewards)
         {
+            var task = reward.Reward.Achieves ? AdventureTasks.OpenTask(Adventure, progress, Adventure.FindScene(progress.SceneId)!) : null;
             progress.Used.Add(reward.Key);
             progress.Rewarded.Add(reward.Key);
+            if (task is not null)
+                TellTaskDone(answer, task);
         }
         return rewards;
+    }
+
+    /// <summary>A task of the adventure is done: the player and the GM read what is left of it.</summary>
+    private void TellTaskDone(Answer answer, AdventureTask task)
+    {
+        var (adventure, done) = (Adventure!, AdventureTasks.Done(Adventure!, Session.Adventure!));
+        var left = adventure.Tasks.Where(t => AdventureTasks.StatusOf(adventure, t, done) == TaskState.Open).ToList();
+        bool enough = AdventureTasks.Enough(adventure, done);
+        var note = LocalizedText.Create(l => l.Pick($"Tâche accomplie : « {task.Title[l]} ».", $"Task done: \"{task.Title[l]}\".")
+            + (left.Count == 0 ? "" : l.Pick($" {(enough ? "C'est assez ; encore possible" : "Reste")} : {string.Join(", ", left.Select(t => $"« {t.Title[l]} »"))}.", $" {(enough ? "That is enough; still possible" : "Left")}: {string.Join(", ", left.Select(t => $"\"{t.Title[l]}\""))}.")));
+        answer.Tell(note);
+        Log(new ActionApplied(EngineActions.TaskDone, note));
     }
 
     /// <summary>
@@ -402,6 +419,12 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
     private async Task GoOnAsync(TurnOutputs outputs, Answer answer, GmCall call, CancellationToken cancellationToken)
     {
         var next = answer.Change?.Next;
+        // The reward that was to open the way was not given after all (its item is not here): the character stays.
+        if (next is not null && Session.PendingRolls.Count == 0 && !Director.IsOpen(next))
+        {
+            TellGm(AdventureActions.StillClosed(next, Language));
+            next = null;
+        }
         bool goesOn = answer.NeedsFollowUp && call.FollowUp < Options.MaxFollowUps;
         // Nothing else will have the GM speak (a roll, a follow-up, the adventure's next scene or its conclusion): what the
         // answer left empty is asked now, before the scene it may end.

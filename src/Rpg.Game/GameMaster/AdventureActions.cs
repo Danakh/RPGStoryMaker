@@ -49,7 +49,7 @@ public static class AdventureActions
         $"\"scene\" = \"{OffScriptLabel[l]}\" only when the player heads, of their own accord, for a place or a lead no scene of the adventure plans: a scene will be written for what follows; otherwise keep to the planned scenes.");
 
     /// <summary>
-    /// Values allowed in the "scene" field: the current scene first, then its exits (or, in the last scene, <see cref="EndLabel"/>);
+    /// Values allowed in the "scene" field: the current scene first, then its exits within reach (<see cref="AdventureTasks.WithinReach"/>; or, in the last scene, <see cref="EndLabel"/>);
     /// null once the adventure is completed.
     /// </summary>
     public static IReadOnlyList<string>? SceneChoices(Adventure adventure, AdventureProgress progress, Language l)
@@ -59,7 +59,7 @@ public static class AdventureActions
             return null;
         return current.IsFinal
             ? [current.Title[l], EndLabel[l]]
-            : [current.Title[l], .. current.Exits.Select(e => adventure.FindScene(e.Scene)!.Title[l])];
+            : [current.Title[l], .. AdventureTasks.WithinReach(adventure, progress).Select(e => adventure.FindScene(e.Scene)!.Title[l]).Distinct()];
     }
 
     /// <summary>What the "scene" field asks: move to <paramref name="Next"/>, conclude the adventure (<paramref name="End"/>), or nothing.</summary>
@@ -79,13 +79,96 @@ public static class AdventureActions
             return none;
         if (current.IsFinal && (WorldState.SameName(title, EndLabel.French) || WorldState.SameName(title, EndLabel.English)))
             return new SceneChange(null, true, null);
-        var exits = current.Exits.Select(e => adventure.FindScene(e.Scene)!).ToList();
-        var next = exits.FirstOrDefault(s => SameTitle(s, title));
+        var next = AdventureTasks.WithinReach(adventure, progress).Select(e => adventure.FindScene(e.Scene)!).FirstOrDefault(s => SameTitle(s, title));
         if (next is not null)
             return new SceneChange(next, false, null);
+        if (AdventureTasks.LockedExits(adventure, progress).FirstOrDefault(e => SameTitle(adventure.FindScene(e.Scene)!, title)) is { } locked)
+            return new SceneChange(null, false, LocalizedText.Create(l => l.Pick(
+                $"« scene » : « {title} » n'est pas encore ouverte. {StillNeeded(adventure, progress, locked, l)} Garde « {current.Title[l]} » et raconte ce que le personnage peut faire d'ici là.",
+                $"\"scene\": \"{title}\" is not open yet. {StillNeeded(adventure, progress, locked, l)} Keep \"{current.Title[l]}\" and narrate what the character can do meanwhile.")));
         return new SceneChange(null, false, LocalizedText.Create(l => l.Pick(
             $"« scene » : « {title} » n'est pas une valeur possible ({string.Join(", ", SceneChoices(adventure, progress, l)!.Select(s => $"« {s} »"))}).",
             $"\"scene\": \"{title}\" is not a possible value ({string.Join(", ", SceneChoices(adventure, progress, l)!.Select(s => $"\"{s}\""))}).")));
+    }
+
+    /// <summary>
+    /// An answer leaving by a way that opens only once the current scene's task is done (<see cref="AdventureTasks.WithinReach"/>), without the
+    /// reward that does it, or with a reward that closes that way (another way of doing the same): the correction for the GM. Null: the way is open.
+    /// </summary>
+    public static LocalizedText? LockedScene(GmResponse response, Adventure adventure, AdventureProgress progress)
+    {
+        if (adventure.Tasks.Count == 0 || Resolve(response.Scene, adventure, progress).Next is not { } next)
+            return null;
+        var achieving = AvailableRewards(adventure, progress).Where(r => r.Reward.Achieves).Select(r => r.Reward.Label).ToList();
+        bool achieved = achieving.Any(label => response.Rewards?.Any(named => Adventure.SameLabel(label, named)) == true);
+        if ((achieved ? AdventureTasks.OpenOnceDone(adventure, progress) : AdventureTasks.OpenExits(adventure, progress)).Any(e => e.Scene == next.Id))
+            return null;
+        var current = adventure.FindScene(progress.SceneId)!;
+        if (achieved)
+            return LocalizedText.Create(l => l.Pick(
+                $"« {next.Title[l]} » n'est plus nécessaire une fois faite la tâche de cette scène : garde scene = « {current.Title[l]} », ou une suite encore utile.",
+                $"\"{next.Title[l]}\" is not needed any more once this scene's task is done: keep scene = \"{current.Title[l]}\", or an exit that still matters."));
+        return LocalizedText.Create(l => l.Pick(
+            $"« {next.Title[l]} » ne s'ouvre qu'une fois faite la tâche de cette scène. Si le personnage l'a accomplie, ajoute {string.Join(" ou ", achieving.Select(a => $"« {a[l]} »"))} à « rewards » ; sinon garde scene = « {current.Title[l]} » et ne raconte pas ce départ.",
+            $"\"{next.Title[l]}\" only opens once this scene's task is done. If the character did it, add {string.Join(" or ", achieving.Select(a => $"\"{a[l]}\""))} to \"rewards\"; otherwise keep scene = \"{current.Title[l]}\" and do not narrate that departure."));
+    }
+
+    /// <summary>For the GM: the scene did not change, whatever its narration says.</summary>
+    public static string StillClosed(AdventureScene next, Language l) => l.Pick(
+        $"{GmPrompts.EngineTag(l)} La scène « {next.Title[l]} » n'est pas ouverte : la tâche qui l'ouvre n'est pas faite. Le personnage est toujours dans la scène en cours.",
+        $"{GmPrompts.EngineTag(l)} The scene \"{next.Title[l]}\" is not open: the task that opens it is not done. The character is still in the current scene.");
+
+    /// <summary>"Still to do: A, B." or "Still to do: one of A, B.": what closes a way out, for the GM and the player.</summary>
+    private static string StillNeeded(Adventure adventure, AdventureProgress progress, AdventureExit exit, Language l)
+    {
+        var (tasks, count) = AdventureTasks.Missing(adventure, exit.Needs, AdventureTasks.Done(adventure, progress));
+        var titles = string.Join(", ", tasks.Select(t => l.Pick($"« {t.Title[l]} »", $"\"{t.Title[l]}\"")));
+        return count >= tasks.Count ? l.Pick($"Reste à faire : {titles}.", $"Still to do: {titles}.")
+            : l.Pick($"Reste à faire, au choix ({count} sur {tasks.Count}) : {titles}.", $"Still to do, by choice ({count} of {tasks.Count}): {titles}.");
+    }
+
+    /// <summary>When the story moves on by <paramref name="exit"/>, and by which reward when this scene's task opens it.</summary>
+    private static string When(Adventure adventure, AdventureProgress progress, AdventureExit exit, Language l) =>
+        AdventureTasks.OpenExits(adventure, progress).Contains(exit) ? exit.When[l]
+            : exit.When[l].TrimEnd('.') + l.Pick(" (avec la récompense qui accomplit la tâche de cette scène, dans la même réponse ou avant)", " (with the reward that does this scene's task, in the same answer or before)");
+
+    /// <summary>The tasks as they stand, for the reminder: what is done, what is left, in the order the player likes. Empty without tasks.</summary>
+    private static string TasksLeft(Adventure adventure, AdventureProgress progress, Language l)
+    {
+        if (adventure.Tasks.Count == 0)
+            return "";
+        var done = AdventureTasks.Done(adventure, progress);
+        string Titles(TaskState status) => string.Join(", ", adventure.Tasks.Where(t => AdventureTasks.StatusOf(adventure, t, done) == status).Select(t => l.Pick($"« {t.Title[l]} »", $"\"{t.Title[l]}\"")));
+        var parts = new List<string>();
+        if (Titles(TaskState.Done) is { Length: > 0 } over)
+            parts.Add(l.Pick($"faites : {over}", $"done: {over}"));
+        if (Titles(TaskState.Open) is { Length: > 0 } left)
+            parts.Add(AdventureTasks.Enough(adventure, done) ? l.Pick($"c'est assez pour conclure ; encore possible, si le joueur y tient : {left}", $"that is enough to conclude; still possible, if the player cares to: {left}")
+                : l.Pick($"à faire : {left}, dans l'ordre que le joueur veut", $"to do: {left}, in the order the player likes"));
+        return l.Pick($" Tâches de la quête, comptées par le moteur, {string.Join(" ; ", parts)}.", $" Tasks of the quest, counted by the engine, {string.Join("; ", parts)}.");
+    }
+
+    /// <summary>The tasks of the adventure, for its section of the prompt.</summary>
+    private static void AppendTasks(StringBuilder sb, Adventure adventure, AdventureProgress progress, Language l)
+    {
+        if (adventure.Tasks.Count == 0)
+            return;
+        sb.AppendLine(l.Pick(
+            "Tâches de la quête : le joueur choisit laquelle faire et dans quel ordre ; s'il hésite, rappelle ce qui reste, sans choisir pour lui. Tu ne joues que la scène en cours : une autre tâche se joue dans sa propre scène. Une tâche n'est faite que lorsque sa récompense est donnée (« rewards ») ; ne la dis pas faite avant.",
+            "Tasks of the quest: the player chooses which one to do and in what order; if they hesitate, remind them of what is left, without choosing for them. You only play the current scene: another task is played in a scene of its own. A task is done only once its reward is given (\"rewards\"); do not call it done before."));
+        var done = AdventureTasks.Done(adventure, progress);
+        var here = adventure.FindScene(progress.SceneId)!.Task;
+        foreach (var task in adventure.Tasks)
+        {
+            var state = AdventureTasks.StatusOf(adventure, task, done) switch
+            {
+                TaskState.Done => l.Pick("faite", "done"),
+                TaskState.Closed => l.Pick("plus nécessaire, une autre façon a réussi", "not needed any more, another way succeeded"),
+                _ => task.Id == here ? l.Pick("en cours ici", "being done here") : l.Pick("à faire", "to do"),
+            };
+            var others = task.Choice is null ? [] : adventure.Tasks.Where(t => t.Choice == task.Choice && t != task).Select(t => l.Pick($"« {t.Title[l]} »", $"\"{t.Title[l]}\"")).ToList();
+            sb.AppendLine($"- {task.Title[l]} [{state}]" + (others.Count == 0 ? "" : l.Pick($" (une façon parmi d'autres : une seule suffit, elle remplace {string.Join(", ", others)})", $" (one way among others: one is enough, it replaces {string.Join(", ", others)})")));
+        }
     }
 
     /// <summary>
@@ -527,7 +610,7 @@ public static class AdventureActions
             || response.Fight is { } named && !WorldState.SameName(named, NoCheck[l])
             || PlannedFights(adventure, progress, rules, l, world).Any())
             return null;
-        foreach (var exit in adventure.FindScene(progress.SceneId)!.Exits)
+        foreach (var exit in AdventureTasks.WithinReach(adventure, progress))
         {
             var next = adventure.FindScene(exit.Scene)!;
             foreach (var (encounter, index) in next.Encounters.Select((e, i) => (e, i)))
@@ -616,12 +699,13 @@ public static class AdventureActions
         // What the answer records as told by an NPC or learned (Aldric's account of the shrine, in indirect speech) is no departure.
         later.UnionWith(response.Actions.Where(a => a.Type is WorldActions.NpcTold or WorldActions.RecordFact)
             .SelectMany(a => new[] { a.GetText("info"), a.GetText("fact") }).OfType<string>().SelectMany(Words));
-        foreach (var way in current.Exits)
+        var exits = AdventureTasks.WithinReach(adventure, progress);
+        foreach (var way in exits)
         {
             var exit = adventure.FindScene(way.Scene)!;
             // The exit's condition ("the character heads for the shrine hill") names where the character goes even when the
             // next scene's title does not; words shared with another exit's condition do not tell them apart.
-            var others = current.Exits.Where(e => e != way).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English))).ToHashSet(StringComparer.Ordinal);
+            var others = exits.Where(e => e != way).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English))).ToHashSet(StringComparer.Ordinal);
             var condition = Words(way.When.French).Concat(Words(way.When.English)).Where(w => !others.Contains(w));
             var word = Words(exit).Concat(condition).Where(w => w.Length >= 4 && !own.Contains(w) && !here.Contains(w) && !ConditionWords.Contains(w))
                 .FirstOrDefault(w => narration.Contains(w) && player.Contains(w) && !later.Contains(w));
@@ -700,7 +784,7 @@ public static class AdventureActions
         var current = adventure.FindScene(progress.SceneId)!;
         var found = new List<(AdventureNpc, AdventureScene)>();
         var seen = current.Npcs.ToHashSet(StringComparer.Ordinal);
-        foreach (var exit in current.Exits.Select(e => adventure.FindScene(e.Scene)!))
+        foreach (var exit in AdventureTasks.WithinReach(adventure, progress).Select(e => adventure.FindScene(e.Scene)!))
             foreach (var id in exit.Npcs.Where(seen.Add))
             {
                 if (adventure.FindNpc(id) is not { } npc
@@ -850,6 +934,11 @@ public static class AdventureActions
         $"Objectifs encore ouverts dans cette scène : {goals}. Tant que le joueur ne dit pas partir, la première de tes « suggestions » mène vers l'un d'eux (une personne à convaincre, un lieu à fouiller, un obstacle à franchir), avant toute sortie ; le joueur reste libre de partir.",
         $"Goals still open in this scene: {goals}. Until the player says they leave, the first of your \"suggestions\" leads toward one of them (someone to convince, a place to search, an obstacle to overcome), before any exit; the player stays free to leave.");
 
+    /// <summary>The same in a scene whose task is still to do (<see cref="AdventureTasks.OpenTask"/>): the character may come back for it.</summary>
+    public static string DepartureTask(Language l, string rewards) => l.Pick(
+        $"Le joueur semble quitter cette scène, dont la tâche est encore à faire : {rewards}. Si le personnage part et l'a accomplie, mets sa récompense dans « rewards » ; sinon laisse-le partir : la tâche reste à faire, il pourra revenir. S'il reste, ignore ceci.",
+        $"The player seems to be leaving this scene, whose task is still to do: {rewards}. If the character leaves and has done it, put its reward in \"rewards\"; otherwise let them go: the task stays to do, they may come back. If they stay, ignore this.");
+
     public static string DepartureRewards(Language l, string rewards) => l.Pick(
         $"Le joueur semble quitter cette scène alors que ces récompenses prévues sont encore ouvertes : {rewards}. Si le personnage part maintenant, mets dans « rewards » celles dont l'objectif a été atteint dans cette scène (franchir le passage compte quand c'est l'objectif) ; les autres seront perdues. S'il reste, ignore ceci.",
         $"The player seems to be leaving this scene while these planned rewards are still open: {rewards}. If the character leaves now, put in \"rewards\" those whose objective was reached in this scene (getting through counts when that is the objective); the others will be forgone. If they stay, ignore this.");
@@ -886,7 +975,7 @@ public static class AdventureActions
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
         var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
-        return current.Exits.Select(e => adventure.FindScene(e.Scene)!)
+        return AdventureTasks.WithinReach(adventure, progress).Select(e => adventure.FindScene(e.Scene)!)
             .SelectMany(exit => Words(exit))
             .Any(w => w.Length >= 4 && !own.Contains(w) && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w));
     }
@@ -906,7 +995,7 @@ public static class AdventureActions
             return false;
         var current = adventure.FindScene(progress.SceneId)!;
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
-        return current.Exits.Select(e => adventure.FindScene(e.Scene)!).SelectMany(Words)
+        return AdventureTasks.WithinReach(adventure, progress).Select(e => adventure.FindScene(e.Scene)!).SelectMany(Words)
             .Any(w => w.Length >= 4 && !own.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w));
     }
 
@@ -968,12 +1057,15 @@ public static class AdventureActions
         sb.AppendLine(l.Pick("Contexte secret (pour toi seul) : ", "Secret background (for you only): ") + adventure.Background[l]);
         if (adventure.Quest is { } quest)
             sb.AppendLine(l.Pick($"Quête principale : {quest.Title[l]} — {quest.Goal[l]}", $"Main quest: {quest.Title[l]} — {quest.Goal[l]}"));
+        AppendTasks(sb, adventure, progress, l);
+        var tasksDone = AdventureTasks.Done(adventure, progress);
 
         sb.AppendLine(l.Pick("Scènes :", "Scenes:"));
         foreach (var (scene, index) in adventure.Scenes.Select((s, i) => (s, i + 1)))
         {
             var state = scene.Id == progress.SceneId ? l.Pick("en cours", "current")
                 : progress.Visited.Contains(scene.Id) ? l.Pick("jouée", "played")
+                : AdventureTasks.TaskOf(adventure, scene) is { } over && AdventureTasks.StatusOf(adventure, over, tasksDone) != TaskState.Open ? l.Pick("n'aura pas lieu", "will not happen")
                 : l.Pick("à venir", "to come");
             sb.AppendLine($"{index}. {scene.Title[l]} [{state}] — {scene.Goal[l]}");
         }
@@ -1081,12 +1173,14 @@ public static class AdventureActions
                     : progress.Used.Contains(AdventureProgress.RewardKey(current.Id, index)) ? l.Pick(" — déjà donnée", " — already given")
                     : Chosen(current, progress, reward) ? l.Pick(" — perdue (le joueur a choisi l'autre issue)", " — lost (the player chose the other way)")
                     : l.Pick(" — perdue (le combat a eu lieu)", " — lost (the fight took place)");
+                if (reward.Achieves && AdventureTasks.TaskOf(adventure, current) is { } task)
+                    conditions.Add(l.Pick($"accomplit la tâche « {task.Title[l]} »", $"does the task \"{task.Title[l]}\""));
                 var condition = conditions.Count > 0 ? $" ({string.Join(" ; ", conditions)})" : "";
                 var advance = reward.Written is null ? "" : l.Pick(" (récompense négociée : cette somme remplace celle des textes)", " (reward negotiated: this sum replaces the one in the texts)");
                 advance += reward.Promised is { } promised && DescribeGrants(reward with { Grants = promised }) != DescribeGrants(reward)
                     ? l.Pick($" (promis : {DescribeGrants(reward with { Grants = promised })} ; l'avance déjà versée est déduite : raconte le paiement du reste)",
                         $" (promised: {DescribeGrants(reward with { Grants = promised })}; the advance already paid is taken off: narrate the payment of what is left)") : "";
-                sb.AppendLine($"- « {reward.Label[l]} »{condition} → {DescribeGrants(reward)}{advance}{state}");
+                sb.AppendLine($"- « {reward.Label[l]} »{condition}{(reward.Grants.Count == 0 ? "" : $" → {DescribeGrants(reward)}")}{advance}{state}");
             }
         }
         if (current.Rewards is { } rewards)
@@ -1105,10 +1199,14 @@ public static class AdventureActions
             sb.AppendLine(l.Pick(
                 $"Suites (champ « scene ») : « {current.Title[l]} » tant que le personnage reste dans cette scène, sinon :",
                 $"Exits (\"scene\" field): \"{current.Title[l]}\" while the character stays in this scene, otherwise:"));
-            foreach (var exit in current.Exits)
+            foreach (var exit in AdventureTasks.WithinReach(adventure, progress))
                 sb.AppendLine(l.Pick(
-                    $"- {exit.When[l]} → scene « {adventure.FindScene(exit.Scene)!.Title[l]} »",
-                    $"- {exit.When[l]} → scene \"{adventure.FindScene(exit.Scene)!.Title[l]}\""));
+                    $"- {When(adventure, progress, exit, l)} → scene « {adventure.FindScene(exit.Scene)!.Title[l]} »",
+                    $"- {When(adventure, progress, exit, l)} → scene \"{adventure.FindScene(exit.Scene)!.Title[l]}\""));
+            foreach (var exit in AdventureTasks.LockedExits(adventure, progress).Except(AdventureTasks.WithinReach(adventure, progress)))
+                sb.AppendLine(l.Pick(
+                    $"- Pas encore ouverte : « {adventure.FindScene(exit.Scene)!.Title[l]} ». {StillNeeded(adventure, progress, exit, l)}",
+                    $"- Not open yet: \"{adventure.FindScene(exit.Scene)!.Title[l]}\". {StillNeeded(adventure, progress, exit, l)}"));
         }
         return sb.ToString();
     }
@@ -1166,9 +1264,10 @@ public static class AdventureActions
                 + (rewarded ? l.Pick($" Toutes les récompenses prévues de cette scène sont données : conclus (« {EndLabel[l]} ») dès que le joueur en a fini ici.",
                     $" Every planned reward of this scene is given: conclude (\"{EndLabel[l]}\") as soon as the player is done here.") : "");
         }
-        var exits = string.Join(" ; ", current.Exits.Select(e => l.Pick(
-            $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
-            $"{e.When[l].TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));
+        var ways = AdventureTasks.WithinReach(adventure, progress);
+        var exits = ways.Count == 0 ? l.Pick("aucune suite n'est encore ouverte", "no exit is open yet") : string.Join(" ; ", ways.Select(e => l.Pick(
+            $"{When(adventure, progress, e, l).TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
+            $"{When(adventure, progress, e, l).TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));
         var fought = FoughtHere(current, progress).ToList();
         var toFight = current.Encounters.Except(fought).ToList();
         var fights = (toFight.Count == 0 ? ""
@@ -1182,13 +1281,13 @@ public static class AdventureActions
             : l.Pick(" Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : ",
                   " \"check\" field: the planned action the player attempts (even phrased differently), without narrating the outcome, otherwise \"none\": ")
               + string.Join(" ; ", open.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
-        var exitTitles = string.Join(l.Pick(" ou ", " or "), current.Exits.Select(e => $"« {adventure.FindScene(e.Scene)!.Title[l]} »"));
+        var exitTitles = string.Join(l.Pick(" ou ", " or "), ways.Select(e => $"« {adventure.FindScene(e.Scene)!.Title[l]} »"));
         var stalled = sceneInputs < StalledSceneNudge ? ""
             : l.Pick($" Cette scène dure déjà depuis {sceneInputs} actions du joueur : n'invente plus rien de nouveau ici (créature, mystère, piste) ; ramène l'histoire vers son but, fais apparaître clairement le chemin vers {exitTitles} et propose-le en premier dans « suggestions ».",
                 $" This scene has already lasted {sceneInputs} player actions: invent nothing new here any more (creature, mystery, lead); bring the story back to its goal, make the way to {exitTitles} clear and offer it first in \"suggestions\".");
         return l.Pick(
-            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir) ; en changeant de scène, ta narration s'arrête au départ : ce que le joueur compte faire là-bas va dans « remaining ».",
-            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving); when changing scenes, your narration stops at the departure: what the player means to do over there goes in \"remaining\".") + stalled
+            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards}{TasksLeft(adventure, progress, l)} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir) ; en changeant de scène, ta narration s'arrête au départ : ce que le joueur compte faire là-bas va dans « remaining ».",
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards}{TasksLeft(adventure, progress, l)} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving); when changing scenes, your narration stops at the departure: what the player means to do over there goes in \"remaining\".") + stalled
             + (rewarded && stalled.Length == 0 ? l.Pick($" Toutes les récompenses prévues de cette scène sont données : son but est atteint ; propose la suite ({exitTitles}) en premier dans « suggestions ».",
                 $" Every planned reward of this scene is given: its goal is reached; offer the way on ({exitTitles}) first in \"suggestions\".") : "");
     }
@@ -1258,11 +1357,11 @@ public static class AdventureActions
     /// </summary>
     public static string ExitsAfterFights(Adventure adventure, AdventureProgress progress, Language l)
     {
-        var scene = adventure.FindScene(progress.SceneId)!;
-        if (scene.Exits.Count == 0)
+        var ways = AdventureTasks.WithinReach(adventure, progress);
+        if (ways.Count == 0)
             return "";
-        var exits = string.Join(" ; ", scene.Exits.Select(e => l.Pick($"« {adventure.FindScene(e.Scene)!.Title[l]} » quand : {e.When[l].TrimEnd('.')}",
-            $"\"{adventure.FindScene(e.Scene)!.Title[l]}\" when: {e.When[l].TrimEnd('.')}")));
+        var exits = string.Join(" ; ", ways.Select(e => l.Pick($"« {adventure.FindScene(e.Scene)!.Title[l]} » quand : {When(adventure, progress, e, l).TrimEnd('.')}",
+            $"\"{adventure.FindScene(e.Scene)!.Title[l]}\" when: {When(adventure, progress, e, l).TrimEnd('.')}")));
         return l.Pick($"\nPlus aucun combat prévu dans cette scène. Sorties : {exits}. Si l'une de ces conditions est remplie, mets scene sur cette sortie.",
             $"\nNo planned fight left in this scene. Exits: {exits}. If one of these conditions is met, set scene to that exit.");
     }

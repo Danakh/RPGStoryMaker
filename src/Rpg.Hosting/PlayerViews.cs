@@ -16,7 +16,8 @@ public static class PlayerViews
 {
     public static JournalDto Journal(PlayerJournal journal, Language l) => new(
         GameHost.CampaignGlossary(journal.Glossary, l),
-        [.. journal.Quests.Select(q => new JournalQuestDto(q.Id, q.Title, q.Status.ToString().ToLowerInvariant(), WorldActions.Label(q.Status)[l], q.Notes, q.Facts))],
+        [.. journal.Quests.Select(q => new JournalQuestDto(q.Id, q.Title, q.Status.ToString().ToLowerInvariant(), WorldActions.Label(q.Status)[l], q.Notes, q.Facts,
+            q.Tasks.Count == 0 ? null : [.. q.Tasks.Select(t => new JournalTaskDto(t.Title, t.State.ToString().ToLowerInvariant(), t.StateLabel[l]))]))],
         journal.Chronicle,
         journal.ChronicledChapters,
         [.. journal.Chapters.Select(c => new JournalChapterDto(c.Number, c.Title, c.Summary, c.Digest, c.DigestedScenes,

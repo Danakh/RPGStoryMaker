@@ -1135,6 +1135,17 @@ button.secondary.colored {
     margin-bottom: 0.5rem;
 }
 
+.quest-tasks {
+    list-style: none;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0;
+}
+
+    .quest-tasks li.done,
+    .quest-tasks li.closed {
+        opacity: 0.7;
+    }
+
 .campaign-glossary-list {
     list-style: none;
     margin: 0;

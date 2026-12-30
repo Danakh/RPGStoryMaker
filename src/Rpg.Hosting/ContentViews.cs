@@ -76,7 +76,8 @@ internal static class ContentViews
                 n.FromWorld ? portraits.Where(ContentKind.World, adventure.World!, n.Id) : portraits.Where(ContentKind.Adventure, adventure.Id, n.Id)))] : [],
             spoilers ? [.. adventure.Scenes.Select(s => Scene(adventure, s, rules, l))] : [],
             [.. library.Campaigns.Where(c => c.AllAdventures().Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
-            adventure.World is { } own && IsOwn(library, ContentKind.World, own), adventure.PartySize);
+            adventure.World is { } own && IsOwn(library, ContentKind.World, own), adventure.PartySize,
+            [.. adventure.Tasks.Select(t => new TaskViewDto(t.Id, t.Title[l], t.Choice))]);
     }
 
     private static bool IsOwn(SettingLibrary library, ContentKind kind, string id) => library.IsPlayerContent(kind, id);
@@ -129,10 +130,22 @@ internal static class ContentViews
             [.. scene.Clues.Select(c => c[l])],
             [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))], DrawnMap(e.Map, l)))],
             scene.Rewards?[l],
-            [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))],
+            [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l] + Needs(adventure, e, l)))],
             [.. scene.Items.Select(i => Item(i, scene.Checks, id => adventure.FindNpc(id)?.Name[l], l))],
             [.. scene.PlannedRewards.Select(r => new RewardViewDto(r.Label[l], AdventureActions.DescribeGrants(r),
-                r.Item is { } item ? adventure.FindItem(item)?.Name[l] ?? item : null, r.Avoids))]);
+                r.Item is { } item ? adventure.FindItem(item)?.Name[l] ?? item : null, r.Avoids, r.Achieves))],
+            AdventureTasks.TaskOf(adventure, scene)?.Title[l]);
+
+    /// <summary>" (once done: A, B)": what must be done before an exit opens.</summary>
+    private static string Needs(Adventure adventure, AdventureExit exit, Language l)
+    {
+        if (exit.Needs is null)
+            return "";
+        var (tasks, count) = AdventureTasks.Missing(adventure, exit.Needs, new HashSet<string>());
+        var titles = string.Join(", ", tasks.Select(t => t.Title[l]));
+        return count >= tasks.Count ? l.Pick($" (une fois fait : {titles})", $" (once done: {titles})")
+            : l.Pick($" (une fois {count} fait parmi : {titles})", $" (once {count} done among: {titles})");
+    }
 
     private static string Foe(Adventure adventure, AdventureFoe foe, IGameRules rules, Language l)
     {
