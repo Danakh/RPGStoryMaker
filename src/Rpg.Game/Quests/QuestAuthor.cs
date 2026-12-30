@@ -18,7 +18,7 @@ namespace Rpg.Game.Quests;
 /// <param name="Known">Titles of the quests offered or already met: the new one is another.</param>
 /// <param name="Busy">People of the quests on offer: whoever gave two of them would be taken for the other one's giver.</param>
 /// <param name="Here">Id of the place where the character is.</param>
-/// <param name="Wish">The goal the player typed for their character, or what they want changed in <paramref name="Earlier"/>; null: the latest exchanges say it.</param>
+/// <param name="Wish">The goal the player typed for their character, or what they want changed in <paramref name="Earlier"/>; for a quest someone gives, the player's last words; null: the latest exchanges say it.</param>
 /// <param name="Earlier">The brief of their goal they read already.</param>
 public sealed record QuestAuthorRequest(string Id, ResolvedSetting Setting, WorldState World, string Material, IReadOnlyList<string> Party, IReadOnlyList<string> Known, IReadOnlyList<string> Busy,
     string Here, IReadOnlyList<int> Levels, ulong Seed, Language Language, string? Wish = null, QuestBrief? Earlier = null);
@@ -134,7 +134,7 @@ public static class QuestAuthor
         if (errors.Count > 0)
             return (null, null, errors);
 
-        var brief = new QuestBrief(title, giver, look, giverId, giverPlace, objective, summary, place, placeLook, truth, request.Here, request.Levels, request.Seed);
+        var brief = new QuestBrief(title, giver, look, giverId, giverPlace, objective, summary, place, placeLook, truth, request.Here, request.Levels, request.Seed, Wish: request.Wish);
         var (quest, invalid) = Make(request, brief, TailoredQuest.Outline(brief, l), rules);
         return quest is null ? (null, null, invalid) : (brief, quest, []);
     }
@@ -194,6 +194,10 @@ public static class QuestAuthor
             sb.AppendLine(l.Pick($"Quêtes déjà proposées ou jouées, aucune ne convient : {string.Join(" ; ", request.Known)}.", $"Quests already offered or played, none suits: {string.Join("; ", request.Known)}."));
         if (request.Busy.Count > 0)
             sb.AppendLine(l.Pick($"Personnes déjà prises par ces quêtes, à ne pas choisir : {string.Join(", ", request.Busy)}.", $"People already taken by those quests, not to be chosen: {string.Join(", ", request.Busy)}."));
+        // Quoted apart from the exchanges: Qwen4 35B wrote a parcel to deliver for a player who asked for a stolen heirloom to take back (2026-12-30).
+        if (request.Wish is { } wish)
+            sb.AppendLine(l.Pick($"Les derniers mots du joueur : « {wish} »\nS'ils disent quelle quête il cherche, écris celle-là : la même chose à faire, au même genre d'endroit, de la façon qu'il dit.",
+                $"The player's last words: \"{wish}\"\nIf they say what quest they are looking for, write that one: the same thing to do, in the same kind of place, the way they say."));
         return sb.Append(l.Pick("Écris le résumé de la quête que le joueur cherche.", "Write the brief of the quest the player is looking for.")).ToString();
     }
 
@@ -503,7 +507,7 @@ public static class QuestAuthor
             ## La quête acceptée, à écrire en entier
             Titre : {brief.Title}
             Demandée et payée par : {brief.Giver} ({brief.GiverDescription}), à « {at} »
-            Annoncé au joueur : {brief.Summary}
+            Annoncé au joueur : {brief.Summary}{(brief.Wish is { } dit ? $"\nCe que le joueur avait dit : « {dit} »" : "")}
             """)}
             Objectif : {brief.Objective}
             Lieu de l'objectif : « {brief.Place} », {brief.PlaceDescription}
@@ -525,7 +529,7 @@ public static class QuestAuthor
             ## The accepted quest, to be written in full
             Title: {brief.Title}
             Asked for and paid by: {brief.Giver} ({brief.GiverDescription}), at "{at}"
-            Told to the player: {brief.Summary}
+            Told to the player: {brief.Summary}{(brief.Wish is { } said ? $"\nWhat the player had said: \"{said}\"" : "")}
             """)}
             Objective: {brief.Objective}
             Place of the objective: "{brief.Place}", {brief.PlaceDescription}

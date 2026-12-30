@@ -30,7 +30,8 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
     public async Task<TailoredWriting?> WriteBriefAsync(TurnOutputs outputs, string id, IReadOnlyList<string> known, IReadOnlyList<string> busy, ulong seed, CancellationToken cancellationToken)
     {
         outputs.Note(new("Une quête s'écrit pour ce que vous cherchez…", "A quest is being written for what you are after…"));
-        var request = Request(id, Session.World.CurrentLocation!.Id, known, busy, [.. Party.Living.Select(m => m.Character.Level ?? 1)], seed, null, Recent());
+        var request = Request(id, Session.World.CurrentLocation!.Id, known, busy, [.. Party.Living.Select(m => m.Character.Level ?? 1)], seed, null, Recent())
+            with { Wish = Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content };
         var writing = await AskAsync(author => QuestAuthor.BriefAsync(author, request, Rules, cancellationToken: cancellationToken));
         Log(new QuestTailored(id, false, writing.Brief?.Title, writing.Attempts, writing.Errors, writing.Personal));
         if (writing.Quest is not null || writing.Personal)

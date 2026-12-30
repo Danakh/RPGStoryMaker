@@ -47,9 +47,10 @@ public sealed record QuestFoe(string Id, LocalizedText Name, LocalizedText Kind)
 /// <param name="Place">Name of the place of the objective.</param>
 /// <param name="Start">Id of the place where the quest was asked for.</param>
 /// <param name="Levels">The party it is written for: the reward announced does not move.</param>
+/// <param name="Wish">The player's last words when the quest was asked for, which it answers; null: unknown, or a <paramref name="Goal"/>.</param>
 /// <param name="Goal">The goal the player set, which this quest answers: then nobody gives it (no <paramref name="Giver"/>) and it starts in <paramref name="GiverPlace"/> all the same; null: someone asks and pays.</param>
 public sealed record QuestBrief(string Title, string Giver, string GiverDescription, string? GiverId, string GiverPlace, string Objective, string Summary,
-    string Place, string PlaceDescription, string Truth, string Start, IReadOnlyList<int> Levels, ulong Seed, PersonalGoal? Goal = null);
+    string Place, string PlaceDescription, string Truth, string Start, IReadOnlyList<int> Levels, ulong Seed, PersonalGoal? Goal = null, string? Wish = null);
 
 /// <summary>The whole of a quest whose <see cref="QuestBrief"/> was accepted, as the author model writes it: no figure, no id, nothing of the rules but names of closed lists.</summary>
 /// <param name="Course">How its scenes follow one another (<see cref="TailoredQuest.Courses"/>); null: in order.</param>

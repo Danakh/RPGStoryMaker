@@ -554,7 +554,7 @@ public abstract class RuleSystemContract
         Assert.Equal(settlement, engine.QuestOffers.Count > 1);
         var offer = engine.QuestOffers[0];
         Assert.Equal("The Bell Under the Lake", offer.Title.English);
-        Assert.Contains("bell I heard over the lake", author.Requests[0].Messages[^1].Content);
+        Assert.Contains("last words: \"I ask about the bell I heard over the lake.\"", author.Requests[0].Messages[^1].Content);
         Assert.Contains("Oda Fenn", gm.Requests[^1].Messages[^1].Content);
         // The truth is the author's until the player accepts, and one quest at a time is asked for.
         Assert.DoesNotContain("hides there", string.Concat(gm.Requests[^1].Messages.Select(m => m.Content)));
@@ -955,6 +955,8 @@ public abstract class RuleSystemContract
         plan["course"] = course;
         plan["scenes"]![0]!["task"] = "Search the shore.";
         var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan.ToJsonString()]);
+        // What the player asked for is still said when the whole is written, turns later.
+        Assert.EndsWith("the lake.", engine.Session.Quests.Briefs.Values.Single().Wish);
         var saved = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));
         var walker = new WalkthroughGameMaster { Fights = false };
         var again = walker.Engine = new GameEngine(saved, Rules, new Rpg.AI.ModelSet(walker, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
