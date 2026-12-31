@@ -5,7 +5,7 @@
    says how they fight (tactics chosen here, applied from the next fight). Alone, the hero's sheet only. *@
 @if (Companions.Count > 0)
 {
-    <nav class="sheet-tabs" role="tablist" aria-label="@T("Fiches du groupe", "The party's sheets")">
+    <nav class="sheet-tabs" role="tablist" data-arrows aria-label="@T("Fiches du groupe", "The party's sheets")">
         <button type="button" role="tab" aria-selected="@(_selected is null)" class="@(_selected is null ? "active" : "")"
                 @onclick="() => _selected = null">@Name</button>
         @foreach (var companion in Companions)

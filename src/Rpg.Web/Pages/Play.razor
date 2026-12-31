@@ -9,7 +9,7 @@
    screen when another is opened in its place (a branch). *@
 <div class="play tab-@_tab @(State?.Encounter is { } fight && IsWide(fight) ? "wide-fight" : "")" id="@PlayId" @key="_game">
     @* On a phone, one part of the page at a time; wider, everything is on screen and the tabs are not (app.css). *@
-    <div class="play-tabs" role="tablist" aria-label="@T("Parties de l’écran de jeu", "Parts of the play page")">
+    <div class="play-tabs" role="tablist" data-arrows aria-label="@T("Parties de l’écran de jeu", "Parts of the play page")">
         @foreach (var (tab, label) in Tabs)
         {
             <button type="button" role="tab" aria-selected="@(_tab == tab ? "true" : "false")" class="@(_tab == tab ? "active" : "")" @onclick="() => OpenTab(tab)">

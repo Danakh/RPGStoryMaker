@@ -1,0 +1,17 @@
+{
+  "name": "Soroto",
+  "short_name": "Soroto",
+  "description": "Solo tabletop roleplaying: an AI game master tells the story, a rules engine does the rest.",
+  "lang": "en",
+  "start_url": "../../",
+  "scope": "../../",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#8b2e1f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/soroto-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/soroto-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/soroto-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

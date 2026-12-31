@@ -496,7 +496,12 @@ button.small {
 
 /* A fight under the story: enough of the story stays in sight to read what led to it, then what each turn brings. */
 .wide-fight .story-log {
-    height: 35vh;
+    height: 28vh;
+}
+
+/* The map and its buttons on screen together. */
+.wide-fight .battle-map-frame {
+    max-height: 55vh;
 }
 
 .fight-begins {
@@ -2929,6 +2934,29 @@ pre.command {
     margin-bottom: 0.8rem;
 }
 
+    /* The buttons stay on screen with the map, however tall it is. */
+    .encounter.on-map > .fight-dock {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        max-height: 40vh;
+        overflow-y: auto;
+        margin-bottom: 0.6rem;
+        padding: 0 0 0.4rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+    }
+
+    /* What is being aimed at, and its confirmation, above the buttons whatever the list was scrolled to. */
+    .fight-dock > .battle-map-hint {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0;
+        padding: 0.4rem 0;
+        background: var(--panel);
+    }
+
     .encounter.on-map > .participants {
         order: 1;
         display: grid;
@@ -3312,6 +3340,59 @@ pre.command {
     margin-left: 0;
 }
 
+/* ---- Fingers: what is pressed is 44 px high, and a field's text large enough for iPhones not to zoom on it ---- */
+@media (pointer: coarse) {
+    button, button.small, a.button, a.button.small, select, summary, .tools-tabs a,
+    input:not([type=checkbox], [type=radio], [type=range]) {
+        min-height: 2.75rem;
+        box-sizing: border-box;
+    }
+
+    input:not([type=checkbox], [type=radio], [type=range]), select, textarea, .system-switch {
+        font-size: max(1rem, 16px);
+    }
+
+    input:is([type=checkbox], [type=radio]) {
+        width: 1.4rem;
+        height: 1.4rem;
+    }
+
+    button.small, a.button.small {
+        padding-inline: 0.75rem;
+    }
+
+    summary {
+        padding-block: 0.6rem;
+    }
+
+    .app-nav a, .tools-tabs a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding-block: 0;
+    }
+
+    .language-switch button, .sheet-tabs button {
+        min-width: 2.75rem;
+    }
+
+    /* In a line of text or of a table. */
+    .sheet-table .sheet-command {
+        min-height: 2.25rem;
+        margin-block: 0.15rem;
+        padding-inline: 0.6rem;
+    }
+
+    button:is(.info-tip, .trace-toggle, .face-frame, .link) {
+        min-height: 0;
+    }
+
+    /* A square a finger can choose; the map slides in its frame. */
+    .battle-map-frame .battle-map {
+        min-width: calc(var(--columns, 14) * 2.5rem);
+    }
+}
+
 /* ---- Phone (and narrow windows) ---- */
 @media (max-width: 60rem) {
     .app-header {
@@ -3443,5 +3524,17 @@ pre.command {
 
     .play.tab-fight :is(.story-header, .player-input, .engine-commands) {
         display: none;
+    }
+
+    .play .battle-map-frame, .fight-output .battle-map-frame {
+        max-height: 45vh;
+    }
+
+    .encounter.on-map > .fight-dock {
+        max-height: 32vh;
+    }
+
+    .play.tab-fight.wide-fight .story-log {
+        height: max(7rem, 16vh);
     }
 }

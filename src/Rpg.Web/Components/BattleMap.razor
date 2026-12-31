@@ -1,14 +1,15 @@
 @using Rpg.Tactics
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject IJSRuntime JS
 @* The map of a fight, square by square: the ground, who stands where, the squares the one playing can walk to. Choosing a square walks
    there at once, or asks again when an enemy would strike on the way; choosing a creature shows what can be done to it (EncounterPanel).
    With a command waiting for a square (Aiming: a teleport), the squares it can reach are shown instead; for one that lays an area (Area),
    the squares it would cover from the one pointed at, and whom it would catch. A finger has no pointer to show it with: its first tap
    shows, the second one on the same square confirms. *@
 
-<div class="battle-map-frame" tabindex="-1" @ref="_frame">
-    <svg class="battle-map @(Targets is null ? null : "aiming")" viewBox="0 0 @Map.Width @Map.Height" role="group" aria-label="@T("Carte du combat", "Map of the fight")" @onmouseleave="Leave">
+<div class="battle-map-frame" tabindex="-1" data-arrows @ref="_frame">
+    <svg class="battle-map @(Targets is null ? null : "aiming")" style="--columns: @Map.Width" viewBox="0 0 @Map.Width @Map.Height" role="group" aria-label="@T("Carte du combat", "Map of the fight")" @onmouseleave="Leave">
         <rect class="ground" width="@Map.Width" height="@Map.Height" />
         @for (int y = 0; y < Map.Height; y++)
         {
@@ -41,7 +42,7 @@
             @foreach (var cell in targets)
             {
                 var (x, y) = At(cell);
-                <rect class="square aim" x="@x" y="@y" width="1" height="1" role="button" tabindex="0" aria-label="@cell" @onmouseover="() => Preview(cell)" @onfocus="() => Preview(cell)"
+                <rect class="square aim" x="@x" y="@y" width="1" height="1" role="button" tabindex="@(cell == (_aimed ?? Targets[0]) ? 0 : -1)" aria-label="@cell" @onmouseover="() => Preview(cell)" @onfocus="() => Preview(cell)"
                       @onpointerdown="Touch" @onclick="() => Point(cell)" @onkeydown="e => Key(e, () => Aim(cell))"></rect>
             }
             @foreach (var cell in _covered)
@@ -54,7 +55,7 @@
             @foreach (var move in Map.Moves)
             {
                 var (x, y) = At(move.Cell);
-                <rect class="square @(move.Warnings.Count > 0 ? "risky" : null) @(move == Shown ? "chosen" : null)" x="@x" y="@y" width="1" height="1" role="button" tabindex="0"
+                <rect class="square @(move.Warnings.Count > 0 ? "risky" : null) @(move == Shown ? "chosen" : null)" x="@x" y="@y" width="1" height="1" role="button" tabindex="@(move == (Shown ?? Map.Moves[0]) ? 0 : -1)"
                       aria-label="@Label(move)" @onmouseover="() => _over = move" @onfocus="() => _over = move" @onclick="() => Choose(move)" @onkeydown="e => Key(e, () => Choose(move))"><title>@Label(move)</title></rect>
             }
         }
@@ -94,6 +95,8 @@
         }
     </svg>
 </div>
+@* What is about to be done, and what can be: at the bottom of the screen while the map is on it. *@
+<div class="fight-dock">
 <p class="battle-map-hint" aria-live="polite">
     @if (Area is not null)
     {
@@ -137,6 +140,8 @@
         <span class="muted">@T("Choisissez une case pour vous y déplacer, un pion pour voir ce que vous pouvez lui faire.", "Choose a square to move there, a token to see what you can do to it.")</span>
     }
 </p>
+@ChildContent
+</div>
 <ul class="battle-map-legend muted">
     <li><i class="difficult"></i> @T("terrain difficile", "Difficult Terrain")</li>
     <li><i class="water"></i> @T("eau", "water")</li>
@@ -150,6 +155,8 @@
 
 @code {
     [Parameter, EditorRequired] public EncounterMapDto Map { get; set; } = null!;
+    /// <summary>The commands of the fight, under the map.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
     /// <summary>Id of the token whose commands are shown.</summary>
     [Parameter] public string? Selected { get; set; }
     /// <summary>The squares a waiting command can be aimed at; null: none waits.</summary>
@@ -262,6 +269,7 @@
 
     private ElementReference _frame;
     private bool _wasAiming;
+    private (string? Id, int X, int Y) _centered;
 
     /// <summary>The spells are listed under the map: once one waits for its square, the map comes back on screen (focus scrolls to it).</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -270,6 +278,13 @@
         _wasAiming = aiming;
         if (starts)
             await _frame.FocusAsync();
+        // On a small screen the map is larger than its frame: whoever plays now is in the middle of it.
+        var active = Map.Tokens.FirstOrDefault(t => t.IsActive) is { } token ? (token.Id, token.X, token.Y) : default;
+        if (active != _centered)
+        {
+            _centered = active;
+            await JS.InvokeVoidAsync("rpgPlay.center", _frame);
+        }
     }
 
     internal static string? Ground(char terrain) => terrain switch

@@ -10,6 +10,11 @@
     <meta name="referrer" content="no-referrer" />
     <base href="/" />
     <link rel="stylesheet" href="_content/Rpg.Web/css/app.css" />
+    <!-- Installable on a phone or a computer (the manifest's addresses are relative to it: whatever folder the page is in) -->
+    <link rel="manifest" href="_content/Rpg.Web/manifest.json" />
+    <link rel="icon" type="image/png" href="_content/Rpg.Web/icons/soroto-192.png" />
+    <link rel="apple-touch-icon" href="_content/Rpg.Web/icons/soroto-apple-180.png" />
+    <meta name="theme-color" content="#8b2e1f" />
 </head>
 
 <body>
@@ -26,6 +31,7 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+    <script src="js/offline.js"></script>
     <script src="_content/Rpg.Web/js/rpg.js"></script>
     <script src="_content/Rpg.Web/js/play.js"></script>
     <script src="js/records.js"></script>

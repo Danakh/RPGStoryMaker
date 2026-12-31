@@ -54,6 +54,12 @@ The same image model can illustrate the stories of the **Tools** page (**Stories
 
 **Trying a fight.** The **Tools** page, **Fight** tab, plays a fight outside any game, without an AI model. Take the party of one of your games, add characters of the library, choose monsters of the glossary and how many, then "Start the fight". With the SRD the fight is on a grid (or ordinary); with LIH99 it is in JRPG formation. The fighters are copies: your games and characters do not change.
 
+### On a phone
+
+The page adapts to a phone: during a game, tabs at the top (Story, Fight, Sheet, Journal), your text at the bottom. The model must be one the phone can reach: an **OpenRouter** key works; a model on your computer does not (the page only calls `https://` addresses and the device it runs on).
+
+To have Soroto as an application, with its icon and the whole screen: on Android, the browser's menu → "Install app" or "Add to Home screen"; on an iPhone, Safari's share button → "Add to Home Screen"; on a computer, the install icon in the address bar of Chrome or Edge. Once opened with a network, it also opens without one, to read your games or try a fight. **On an iPhone the application does not see the games of Safari**: save them to a file first (**⬇** in the list) and open them in the application.
+
 ## 3. Or: Soroto on your computer
 
 1. On the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
@@ -193,6 +199,12 @@ Le même modèle d'image peut illustrer les histoires de la page **Outils** (ong
 **Créer une campagne ouverte.** Dans la **Bibliothèque**, « Campagne ouverte, étape par étape » construit une campagne dans le monde de votre choix : une ville où vivre, des quêtes à choisir, des factions qui avancent sans vous et un grand but au loin. Pour chacune des sept étapes, choisissez une idée du modèle auteur, laissez-le faire, ou écrivez-la vous-même dans un formulaire. Ce que le modèle écrit reste caché, puisque c’est vous qui allez y jouer. Le brouillon est gardé d’une séance à l’autre.
 
 **Essayer un combat.** La page **Outils**, onglet **Combat**, joue un combat hors de toute partie, sans modèle d'IA. Reprenez le groupe d'une de vos parties, ajoutez des personnages de la bibliothèque, choisissez des monstres du glossaire et leur nombre, puis « Lancer le combat ». Avec le SRD, le combat est sur une grille (ou ordinaire) ; avec LIH99, il est en formation JRPG. Les combattants sont des copies : vos parties et vos personnages ne changent pas.
+
+#### Sur un téléphone
+
+La page s'adapte au téléphone : pendant une partie, des onglets en haut (Récit, Combat, Fiche, Journal) et votre texte en bas. Le modèle doit être joignable depuis le téléphone : une clé **OpenRouter** convient ; un modèle qui tourne sur votre ordinateur, non (la page n'appelle que des adresses `https://` et l'appareil où elle tourne).
+
+Pour avoir Soroto comme une application, avec son icône et tout l'écran : sur Android, le menu du navigateur → « Installer l'application » ou « Ajouter à l'écran d'accueil » ; sur iPhone, le bouton de partage de Safari → « Sur l'écran d'accueil » ; sur ordinateur, l'icône d'installation dans la barre d'adresse de Chrome ou d'Edge. Une fois ouverte avec le réseau, elle s'ouvre aussi sans, pour relire vos parties ou essayer un combat. **Sur iPhone, l'application ne voit pas les parties de Safari** : enregistrez-les d'abord dans un fichier (**⬇** dans la liste) et rouvrez-les dans l'application.
 
 ### 3. Ou : Soroto sur votre ordinateur
 

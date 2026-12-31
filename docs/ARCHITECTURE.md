@@ -39,7 +39,6 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 ```
 M4 maps, changing ground (done) ──▶ M6 dungeons
-M3b page on a phone, PWA ──▶ map of the fight on a small screen
 ```
 
 ## 2. Milestone 2 — What is left of the content's architecture

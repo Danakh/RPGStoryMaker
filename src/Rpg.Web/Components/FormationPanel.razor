@@ -1,9 +1,10 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject IJSRuntime JS
 @* A fight in formation (JRPG): the two sides face to face in rows with their portraits, the order of the turns above, the menus
    below. An action aimed at someone is chosen first, then its target: on the portraits, or on the buttons with their names. *@
 
-<section class="panel encounter in-formation" @onkeydown="OnKeyDown">
+<section class="panel encounter in-formation" data-arrows @ref="_panel" @onkeydown="OnKeyDown">
     <header>
         <h2>@Encounter.Title</h2>
         @if (Order.Count > 0)
@@ -207,6 +208,22 @@
     {
         _aiming = null;
         return OnCommand.InvokeAsync(command.Command);
+    }
+
+    private ElementReference _panel;
+    /// <summary>The fight as last drawn with its buttons on; null: they are off, a turn is being played.</summary>
+    private EncounterDto? _ready;
+
+    /// <summary>
+    /// Whoever plays with the keyboard loses their place when the buttons change, or are off during a turn. Told by the fight
+    /// itself: a command the GM has no part in is played at once, without the buttons ever being off.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        bool changed = !Busy && !ReferenceEquals(_ready, Encounter);
+        _ready = Busy ? null : Encounter;
+        if (changed)
+            await JS.InvokeVoidAsync("rpgPlay.backTo", _panel);
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
