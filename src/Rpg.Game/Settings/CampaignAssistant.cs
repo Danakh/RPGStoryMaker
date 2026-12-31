@@ -38,16 +38,42 @@ public static class CampaignAssistant
         IReadOnlyList<string> problems;
         try
         {
-            if (JsonSerializer.Deserialize(json, CampaignSteps.TypeOf(step), ContentAuthoring.ImportJsonOptions) is not { } part)
+            if (ContentAuthoring.ReadWritten(json, CampaignSteps.TypeOf(step)) is not { } part)
                 return new(draft, ["Empty content."]);
+            if (author == StepAuthor.Model)
+                part = SetRight(part);
             written = draft.With(new DraftStep(step, author, JsonSerializer.Serialize(part, CampaignSteps.TypeOf(step), Adventures.Adventure.PlayerJsonOptions)));
             problems = CampaignSteps.Problems(written, step, rules, library);
         }
         catch (JsonException ex)
         {
-            return new(draft, [$"Invalid JSON: {ex.Message}"]);
+            return new(draft, [ContentAuthoring.Invalid(ex)]);
         }
         return problems.Count > 0 ? new(draft, problems) : new(written, []);
+    }
+
+    /// <summary>
+    /// What a small model gets wrong corrected or not, and has only one right reading (Qwen4, 2026-12-31): set right rather than sent back, an attempt
+    /// taking it minutes. Only the final goal's epilogue is told; whoever joins or follows is there; an event of the first companion's step in which
+    /// someone joins is of purpose "companion".
+    /// </summary>
+    private static object SetRight(object part)
+    {
+        return part switch
+        {
+            GoalsPart goals => goals with { Goals = [.. goals.Goals.Select(g => g.Final ? g : g with { Epilogue = null })] },
+            CompanionsPart { Events: { } events } companions => companions with
+            {
+                Events = [.. events.Select(WithWhoeverComes).Select(e => e.Steps.SelectMany(s => s.Outcomes).Any(o => o.Joins is not null) ? e with { Purpose = EventPurpose.Companion } : e)],
+            },
+            EventsPart events => events with { Events = [.. events.Events.Select(WithWhoeverComes)] },
+            _ => part,
+        };
+
+        static SettingEvent WithWhoeverComes(SettingEvent e) => e with
+        {
+            Steps = [.. e.Steps.Select(s => s with { Npcs = [.. s.Npcs.Concat(s.Outcomes.SelectMany(o => new[] { o.Joins, o.Follows }).OfType<string>()).Distinct()] })],
+        };
     }
 
     /// <summary>The author model writes a step; its errors are sent back to it.</summary>
@@ -64,6 +90,8 @@ public static class CampaignAssistant
             var result = Write(draft, step, response.Content, rules, library, StepAuthor.Model) with { Attempts = attempt };
             if (result.Accepted || attempt > maxCorrections)
                 return result;
+            // The last answer only: with the world and the campaign, a local model's context holds no more.
+            messages.RemoveRange(1, messages.Count - 1);
             messages.Add(LlmMessage.Assistant(response.Content));
             messages.Add(LlmMessage.User(ContentAuthoring.Correction(draft.Written, result.Errors)));
         }
@@ -129,7 +157,7 @@ public static class CampaignAssistant
         sb.AppendLine().AppendLine(l.Pick("## Les champs d'une campagne (n'écris que ceux du schéma de cette étape)", "## The fields of a campaign (write only those of this step's schema)"))
             .AppendLine(ContentAuthoring.Description(ContentKind.Campaign, l));
         // Recruits and creatures are the system's; the other steps have no use for its guide.
-        if (step >= CampaignStep.Companions && rules.AuthoringGuide[l] is { Length: > 0 } guide)
+        if (step >= CampaignStep.Companions && rules.CampaignGuide[l] is { Length: > 0 } guide)
             sb.AppendLine().AppendLine(l.Pick("## Système de règles", "## Rule system")).AppendLine(guide.TrimEnd());
         sb.AppendLine().AppendLine(l.Pick("## Format de cette étape (schéma JSON)", "## Format of this step (JSON schema)"));
         ContentAuthoring.AppendJson(sb, Schema(step, rules), indented: false);
@@ -147,7 +175,13 @@ public static class CampaignAssistant
             $"Tu écris, étape par étape, une campagne ouverte pour un jeu de rôle en solo : un moteur de règles ({rules.Name[l]}) arbitre tout ce qui est mécanique et une IA joue le maître du jeu (MJ) en s'appuyant sur ce contenu. Le héros vit dans une ville, choisit ses quêtes et marche vers un but lointain, dans un monde qui bouge sans lui et réagit à ce qu'il fait. Tout doit se répondre : une histoire cohérente vaut mieux que beaucoup d'éléments.",
             $"You write, step by step, an open campaign for a solo roleplaying game: a rules engine ({rules.Name[l]}) arbitrates everything mechanical and an AI plays the game master (GM) relying on this content. The hero lives in a town, chooses their quests and walks toward a distant goal, in a world that moves without them and answers what they do. Everything must tie together: a coherent story is worth more than many elements."));
         sb.AppendLine().AppendLine(l.Pick("## Le monde", "## The world"));
-        ContentAuthoring.AppendJson(sb, ContentAuthoring.ToLanguage(ContentAuthoring.WithoutMaps(ContentAuthoring.Serialize(library.FindWorld(draft.World))), l), indented: false);
+        var world = ContentAuthoring.ToLanguage(ContentAuthoring.WithoutMaps(ContentAuthoring.Serialize(library.FindWorld(draft.World))), l);
+        // Its places are written with the concept: the other steps only name them.
+        if (step > CampaignStep.Concept)
+            foreach (var entity in new[] { "locations", "npcs" }.SelectMany(list => world[list] as System.Text.Json.Nodes.JsonArray ?? []).OfType<System.Text.Json.Nodes.JsonObject>())
+                foreach (var unused in new[] { "mapPosition", "light", "terrain", "items", "shop" })
+                    entity.Remove(unused);
+        ContentAuthoring.AppendJson(sb, world, indented: false);
         var before = draft with { Steps = [.. draft.Steps.Where(s => s.Step < step)] };
         if (before.Steps.Count > 0)
         {
@@ -177,10 +211,10 @@ public static class CampaignAssistant
     {
         CampaignStep.Concept => l.Pick(
             """
-            Le sujet de la campagne en quelques phrases. "summary" est lu par le joueur : aucune révélation. "background" est la vérité cachée. "hub" : la ville où le héros revient entre deux aventures (un lieu "settlement" du monde, ou nouveau dans "locations") ; "guild" : le lieu de cette ville où l'on prend les quêtes ; "start" : "hub" ou un lieu dedans ; "life" : pour le MJ, ce qu'on y fait entre deux aventures.
+            Le sujet de la campagne en quelques phrases. "summary" est lu par le joueur : aucune révélation. "background" est la vérité cachée. "hub" : la ville où le héros revient entre deux aventures (un lieu "settlement" du monde, ou nouveau dans "locations") ; "guild" : le lieu de cette ville où l'on prend les quêtes ; "start" : "hub" ou un lieu dedans ; "life" : pour le MJ, ce qu'on y fait entre deux aventures. Chaque lieu nommé par son id existe déjà dans le monde, ou est écrit en entier dans "locations" (une ville nouvelle : elle, puis son auberge et le lieu des quêtes, dont elle est le "parent").
             """,
             """
-            What the campaign is about, in a few sentences. "summary" is read by the player: it gives nothing away. "background" is the hidden truth. "hub": the town the hero comes back to between two adventures (a "settlement" of the world, or a new one in "locations"); "guild": the place of that town where quests are taken; "start": "hub" or a place inside it; "life": for the GM, what there is to do there between two adventures.
+            What the campaign is about, in a few sentences. "summary" is read by the player: it gives nothing away. "background" is the hidden truth. "hub": the town the hero comes back to between two adventures (a "settlement" of the world, or a new one in "locations"); "guild": the place of that town where quests are taken; "start": "hub" or a place inside it; "life": for the GM, what there is to do there between two adventures. Every place named by its id already exists in the world, or is written in full in "locations" (a new town: the town, then its inn and the place of its quests, whose "parent" it is).
             """),
         CampaignStep.Powers => l.Pick(
             """
@@ -198,10 +232,10 @@ public static class CampaignAssistant
             """),
         CampaignStep.Goals => l.Pick(
             """
-            1 à 3 étapes, puis un seul but "final": true, lointain, avec son "epilogue" pour le MJ. "when" lit les notoriétés, les réputations, les étapes des menaces, le niveau, les autres buts. Si une menace peut aller au bout, dis dans un "setbacks" ce qu'elle coûte au but final (plus difficile avec "require", ou perdu) : il doit rester possible sauf si la campagne veut vraiment qu'on puisse le perdre.
+            1 à 3 étapes, puis un seul but "final": true, lointain, avec son "epilogue" pour le MJ. "when" lit les notoriétés, les réputations, les étapes des menaces, le niveau, les autres buts. Si une menace peut aller au bout, dis dans un "setbacks" ce qu'elle coûte au but final (plus difficile avec "require", ou perdu) : il doit rester possible sauf si la campagne veut vraiment qu'on puisse le perdre. "title" et "summary" sont lus par le joueur dès le début de la partie : dis ce qu'il cherche (« découvrir à qui profitent les disparitions »), jamais ce qu'il trouvera, ni un coupable ni un lieu secret. Un but qui ne peut pas s'annoncer ainsi est "hidden": true. "quest" ne cite qu'une aventure choisie au concept ; sans elle, "when" suffit : les quêtes de la campagne viendront plus tard et feront monter ces notoriétés.
             """,
             """
-            1 to 3 milestones, then a single "final": true goal, a distant one, with its "epilogue" for the GM. "when" reads the standings, the reputations, the steps of the threats, the level, the other goals. If a threat can reach its end, say in "setbacks" what it costs the final goal (harder with "require", or lost): it must stay possible unless the campaign really means it can be lost.
+            1 to 3 milestones, then a single "final": true goal, a distant one, with its "epilogue" for the GM. "when" reads the standings, the reputations, the steps of the threats, the level, the other goals. If a threat can reach its end, say in "setbacks" what it costs the final goal (harder with "require", or lost): it must stay possible unless the campaign really means it can be lost. "title" and "summary" are read by the player from the very start of the game: say what they are looking for ("find out who profits from the vanishings"), never what they will find, neither a culprit nor a secret place. A goal that cannot be announced so is "hidden": true. "quest" only names an adventure picked with the concept; without one, "when" is enough: the campaign's quests come later and will raise those standings.
             """),
         CampaignStep.Companions => l.Pick(
             """

@@ -219,6 +219,10 @@ public static class CampaignSteps
             case CampaignStep.Concept when library.Campaigns.Any(c => c.Supports(l) && TextKeys.Normalize(c.Title[l]) == TextKeys.Normalize(campaign.Title[l])):
                 yield return $"Another campaign is already titled \"{campaign.Title[l]}\": choose another title.";
                 break;
+            case CampaignStep.Concept when new[] { campaign.OpenWorld?.Hub, campaign.OpenWorld?.Guild, campaign.Start }.OfType<string>().Distinct()
+                .Where(id => new ResolvedSetting(library.FindWorld(campaign.World), campaign).FindLocation(id) is null).ToList() is { Count: > 0 } missing:
+                yield return $"{string.Join(", ", missing.Select(id => $"\"{id}\""))}: not in the world. Write each one in full in \"locations\" with this id (the town with \"kind\": \"settlement\", the others with the town as \"parent\"), or take a place of the world by its id.";
+                break;
             case CampaignStep.Powers when campaign.Factions.Count == 0:
                 yield return "The campaign needs at least one faction.";
                 break;

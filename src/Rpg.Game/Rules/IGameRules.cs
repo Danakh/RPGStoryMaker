@@ -172,6 +172,13 @@ public interface IGameRules
     LocalizedText AuthoringGuide => LocalizedText.Empty;
 
     /// <summary>
+    /// The part of <see cref="AuthoringGuide"/> an open campaign written step by step needs (<see cref="Settings.CampaignAssistant"/>): the creatures its
+    /// people may be, its recruits, the hero's states; no encounter, planned roll nor item, which its quests get later. Short: it goes with the world and
+    /// the whole campaign in the context of a local model.
+    /// </summary>
+    LocalizedText CampaignGuide => AuthoringGuide;
+
+    /// <summary>
     /// Error in the values of a planned roll of an adventure (<see cref="AdventureCheck.Roll"/>: unknown skill, DC out of range…),
     /// checked without a character. Null when valid or not checked.
     /// </summary>

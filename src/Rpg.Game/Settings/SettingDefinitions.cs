@@ -546,11 +546,12 @@ public sealed class ResolvedSetting
 
     public SettingNpc? FindNpc(string id) => Npcs.FirstOrDefault(n => n.Id == id);
 
-    /// <summary>The campaign's entities replace the world's ones with the same id, in place; the others are added.</summary>
+    /// <summary>The campaign's entities replace the world's ones with the same id, in place; the others are added. An id written twice is an error of the layer.</summary>
     private static IReadOnlyList<T> Merge<T>(IReadOnlyList<T> world, IReadOnlyList<T>? campaign, Func<T, string> id)
     {
         if (campaign is null)
             return world;
+        campaign = [.. campaign.DistinctBy(id)];
         var overrides = campaign.ToDictionary(id);
         var worldIds = world.Select(id).ToHashSet();
         return [.. world.Select(x => overrides.GetValueOrDefault(id(x), x)), .. campaign.Where(x => !worldIds.Contains(id(x)))];

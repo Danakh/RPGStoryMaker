@@ -145,6 +145,72 @@ public sealed class CampaignAssistantTests
         Assert.DoesNotContain("Clerk", outline);
     }
 
+    /// <summary>Whoever joins is there, and their event gives a companion: what a model forgets to write is set right, not sent back.</summary>
+    [Fact]
+    public void ACompanionsEvent_IsSetRight()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Goals, library);
+        const string companions = """
+            { "firstCompanion": { "from": "events", "within": 2 },
+              "npcs": [ { "id": "fersa", "name": "Fersa Cobb", "description": "A drover with a limp.", "attitude": "friendly", "recruit": { "class": "Fighter", "terms": "She wants the road safe." } } ],
+              "events": [ { "id": "the-drover", "title": "The Drover", "steps": [ { "id": "asked", "moments": [ "town" ], "text": "Fersa asks for company.",
+                "outcomes": [ { "label": "the hero takes her along", "joins": "fersa" } ] } ] } ] }
+            """;
+        Assert.Contains(CampaignAssistant.Write(draft, CampaignStep.Companions, companions, Rules, library).Errors, e => e.Contains("is not an NPC of the step"));
+        var written = CampaignAssistant.Write(draft, CampaignStep.Companions, companions, Rules, library, StepAuthor.Model);
+        Assert.Empty(written.Errors);
+        var joined = CampaignSteps.Assemble(written.Draft, Rules, library)!.Events.Single();
+        Assert.Equal((EventPurpose.Companion, "fersa"), (joined.Purpose, joined.Steps[0].Npcs.Single()));
+    }
+
+    /// <summary>The same id twice is an error sent back, not a crash.</summary>
+    [Fact]
+    public void AnIdWrittenTwice_IsSentBack()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Companions, library);
+        var events = System.Text.Json.Nodes.JsonNode.Parse(Events)!;
+        events["events"]!.AsArray().Add(events["events"]![0]!.DeepClone());
+        Assert.Contains(CampaignAssistant.Write(draft, CampaignStep.Events, events.ToJsonString(), Rules, library).Errors, e => e.Contains("duplicate event id \"the-toll\""));
+    }
+
+    /// <summary>Room is left for the answer and a correction in the 32k a local model is loaded with (about 3.5 characters per token).</summary>
+    [Fact]
+    public void EveryStep_FitsALocalModel()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Quests, library);
+        Assert.All(CampaignSteps.All, s => Assert.InRange(CampaignAssistant.Prompt(draft, s, null, Rules, library).Length, 1, 80_000));
+    }
+
+    /// <summary>What Qwen4 got wrong (2026-12-31): a town named and never written, and a field it had no use for left empty.</summary>
+    [Fact]
+    public void AMissingTown_IsExplained_AndAnEmptyField_IsOneNotWritten()
+    {
+        var (library, _, draft) = New();
+        var hub = System.Text.Json.Nodes.JsonNode.Parse(Concept)!["hub"]!.GetValue<string>();
+        var unknown = CampaignAssistant.Write(draft, CampaignStep.Concept, Concept.Replace($"\"{hub}\"", "\"brackwell\""), Rules, library);
+        Assert.Contains(unknown.Errors, e => e.Contains("\"brackwell\"") && e.Contains("in full in \"locations\""));
+
+        draft = Through(draft, CampaignStep.Standings, library);
+        var goals = System.Text.Json.Nodes.JsonNode.Parse(Goals)!;
+        goals["goals"]![0]!["quest"] = "";
+        Assert.Empty(CampaignAssistant.Write(draft, CampaignStep.Goals, goals.ToJsonString(), Rules, library).Errors);
+        // A model's epilogue on a milestone is left out rather than sent back; the player's own is not dropped without a word.
+        var milestone = System.Text.Json.Nodes.JsonNode.Parse(Goals)!;
+        var first = milestone["goals"]![0]!.DeepClone();
+        (first["id"], first["final"], first["epilogue"]) = ("milestone", false, "Told halfway.");
+        milestone["goals"]!.AsArray().Add(first);
+        var written = CampaignAssistant.Write(draft, CampaignStep.Goals, milestone.ToJsonString(), Rules, library, StepAuthor.Model);
+        Assert.Empty(written.Errors);
+        Assert.DoesNotContain("Told halfway", written.Draft.Find(CampaignStep.Goals)!.Json);
+        Assert.Contains(CampaignAssistant.Write(draft, CampaignStep.Goals, milestone.ToJsonString(), Rules, library).Errors, e => e.Contains("has an \"epilogue\""));
+        // One that is needed is named.
+        goals["goals"]![0]!["title"] = " ";
+        Assert.Contains(CampaignAssistant.Write(draft, CampaignStep.Goals, goals.ToJsonString(), Rules, library).Errors, e => e.Contains("title"));
+    }
+
     /// <summary>A draft begun before the quests had a step of their own is still read: they are left to write.</summary>
     [Fact]
     public void AnOlderDraft_HasItsQuestsLeftToWrite()

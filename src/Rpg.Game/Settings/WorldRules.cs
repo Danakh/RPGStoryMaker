@@ -126,7 +126,7 @@ public sealed record WorldCondition
             }
         }
         if (Math.Max(Min ?? range.Low, range.Low) > Math.Min(Max ?? range.High, range.High))
-            yield return $"{where}: a condition from {Min?.ToString() ?? "any"} to {Max?.ToString() ?? "any"} can never hold.";
+            yield return $"{where}: a condition from {Min?.ToString() ?? "any"} to {Max?.ToString() ?? "any"} can never hold: {(Threat is not null ? $"the threat of \"{Threat}\"" : Faction is not null ? $"the reputation with \"{Faction}\"" : Standing is not null ? $"the standing \"{Standing}\"" : "it")} goes from {range.Low} to {(range.High == int.MaxValue ? "any" : range.High)}.";
     }
 }
 

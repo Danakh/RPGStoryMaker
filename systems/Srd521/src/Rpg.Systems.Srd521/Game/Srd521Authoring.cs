@@ -10,6 +10,31 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>The SRD's part of the guide given to authors of worlds, campaigns and adventures (<see cref="Srd521GameRules.AuthoringGuide"/>).</summary>
 internal static class Srd521Authoring
 {
+    /// <summary>XP of the strongest creatures listed for the people of a campaign: Challenge Rating 5.</summary>
+    private const int StrongestListed = 1800;
+
+    /// <summary>What an open campaign needs of the guide (<see cref="Srd521GameRules.CampaignGuide"/>): a creature for its people, its recruits.</summary>
+    public static LocalizedText CampaignGuide(RulesCatalog catalog) => LocalizedText.Create(l =>
+    {
+        var creatures = string.Join("\n", catalog.Monsters.Values.Where(m => !m.Summoned && m.Experience <= StrongestListed)
+            .GroupBy(m => m.Experience).OrderBy(g => g.Key)
+            .Select(g => $"  {l.Pick("FP", "CR")} {g.First().ChallengeRating}{l.Pick(" : ", ": ")}{string.Join(", ", g.Select(m => m.Id).Order(StringComparer.Ordinal))}"));
+        var classes = string.Join(", ", catalog.Classes.Values.Select(c => c.Name[l]));
+        return l.Pick(
+            $$"""
+            Système : SRD 5.2.1. Utilise ses termes officiels en français.
+            - "creature" facultatif d'un PNJ, pour lui donner des statistiques s'il peut se battre, uniquement parmi ces ids, par facteur de puissance :
+            {{creatures}}
+            - "recruit" d'un PNJ : "class" = une classe ({{classes}}) ; "cost" facultatif, le prix de l'embauche : { "type": "take_money", "amount": 10, "currency": "po" }.
+            """,
+            $$"""
+            System: SRD 5.2.1. Use its official English terms.
+            - Optional "creature" of an NPC, to give them statistics when they may fight, only among these ids, by Challenge Rating:
+            {{creatures}}
+            - An NPC's "recruit": "class" = a class ({{classes}}); optional "cost", the price of the hire: { "type": "take_money", "amount": 10, "currency": "gp" }.
+            """);
+    });
+
     public static LocalizedText Guide(RulesCatalog catalog) => LocalizedText.Create(l =>
     {
         var creatures = string.Join("\n", catalog.Monsters.Values.Where(m => !m.Summoned)

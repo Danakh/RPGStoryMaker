@@ -392,6 +392,35 @@ public static class ContentAuthoring
         return sb.ToString();
     }
 
+    /// <summary>
+    /// What a model or a player wrote, read as <paramref name="type"/>. A field left empty ("epilogue": "") is one not written: small models fill in
+    /// every field of the schema (Qwen4, 2026-12-31). A required one is then named by the error.
+    /// </summary>
+    internal static object? ReadWritten(string json, Type type)
+    {
+        var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+        WithoutEmptyTexts(node);
+        return node.Deserialize(type, ImportJsonOptions);
+    }
+
+    private static void WithoutEmptyTexts(JsonNode? node)
+    {
+        if (node is JsonArray items)
+            foreach (var item in items)
+                WithoutEmptyTexts(item);
+        if (node is not JsonObject fields)
+            return;
+        foreach (var (name, value) in fields.ToList())
+            if (value is JsonValue text && text.GetValueKind() == JsonValueKind.String && string.IsNullOrWhiteSpace(text.GetValue<string>()))
+                fields.Remove(name);
+            else
+                WithoutEmptyTexts(value);
+    }
+
+    /// <summary>The error sent back for JSON that cannot be read, with where it is.</summary>
+    internal static string Invalid(JsonException ex) =>
+        $"Invalid JSON: {ex.Message}" + (ex.Path is { Length: > 0 } path && !ex.Message.Contains(path, StringComparison.Ordinal) ? $" (at {path})" : "");
+
     /// <summary>Reads and checks content pasted from a chatbot: the JSON is found in the text, then every check of the engine runs.</summary>
     /// <param name="campaign">For an adventure: id of the campaign it is added to, checked with it.</param>
     public static ContentImport Import(ContentKind kind, string text, Language language, IGameRules rules, SettingLibrary library, string? campaign = null)
@@ -402,11 +431,11 @@ public static class ContentAuthoring
         object? content;
         try
         {
-            content = JsonSerializer.Deserialize(json, ContentKinds.TypeOf(kind), ImportJsonOptions);
+            content = ReadWritten(json, ContentKinds.TypeOf(kind));
         }
         catch (JsonException ex)
         {
-            return Failed(kind, language, $"Invalid JSON: {ex.Message}" + (ex.Path is { Length: > 0 } path && !ex.Message.Contains(path, StringComparison.Ordinal) ? $" (at {path})" : ""));
+            return Failed(kind, language, Invalid(ex));
         }
         if (content is null)
             return Failed(kind, language, "Empty content.");
