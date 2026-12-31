@@ -1,12 +1,27 @@
 @page "/play/{SystemId}/{GameId}"
 @inherits LocalizedComponent
 @inject OpenGames Games
+@inject IJSRuntime JS
 
 <PageTitle>Soroto — @(State?.Title ?? GameId)</PageTitle>
 
 @* The page lays the game out; its components show it and act through it (OpenGame). Keyed by the game: nothing of one stays on
    screen when another is opened in its place (a branch). *@
-<div class="play" @key="_game">
+<div class="play tab-@_tab @(State?.Encounter is { } fight && IsWide(fight) ? "wide-fight" : "")" id="@PlayId" @key="_game">
+    @* On a phone, one part of the page at a time; wider, everything is on screen and the tabs are not (app.css). *@
+    <div class="play-tabs" role="tablist" aria-label="@T("Parties de l’écran de jeu", "Parts of the play page")">
+        @foreach (var (tab, label) in Tabs)
+        {
+            <button type="button" role="tab" aria-selected="@(_tab == tab ? "true" : "false")" class="@(_tab == tab ? "active" : "")" @onclick="() => OpenTab(tab)">
+                @label
+                @if (tab == "sheet" && MustChoose)
+                {
+                    <span class="to-do" title="@State!.PendingChoices">●<span class="visually-hidden">@State.PendingChoices</span></span>
+                }
+            </button>
+        }
+    </div>
+
     <section class="panel story">
         <header class="story-header">
             <h2>@(State?.Title ?? GameId)</h2>
@@ -33,12 +48,6 @@
             <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
-        @* A fight on a map or in formation takes the wide column, above the story. *@
-        @if (State?.Encounter is { } battle && IsWide(battle))
-        {
-            <EncounterPanel Encounter="battle" SystemId="@SystemId" GameId="@GameId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
-        }
-
         @* A log for screen readers: lines added are read once the turn is over (aria-busy), not the streamed narration. *@
         <div class="story-log" id="@LogId" role="log" aria-live="polite" aria-relevant="additions" aria-busy="@(_game.Busy ? "true" : "false")"
              aria-label="@T("Récit de la partie", "The game's story")">
@@ -49,6 +58,15 @@
             <LiveTurn Game="_game" LogId="@LogId" />
         </div>
 
+        @* A fight on a map or in formation takes the wide column, right under the story that led to it: where the player reads and writes. *@
+        @if (State?.Encounter is { } battle && IsWide(battle))
+        {
+            <div class="fight-part">
+                <p class="fight-begins">⚔ @T("Combat", "Fight")</p>
+                <EncounterPanel Encounter="battle" SystemId="@SystemId" GameId="@GameId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
+            </div>
+        }
+
         <PlayerTurn Game="_game" />
         <PersonalGoalPanel Game="_game" />
         <EngineCommands Game="_game" />
@@ -56,16 +74,20 @@
     </section>
 
     <aside class="sidebar">
-        @if (State is { PendingChoices: not null, ChoicesOptional: false, Encounter: null, IsOver: false })
+        @if (MustChoose)
         {
-            <ChoicesPanel @key="_game.Undone" Game="_game" />
+            <div class="sheet-part"><ChoicesPanel @key="_game.Undone" Game="_game" /></div>
         }
         @if (State?.Encounter is { } encounter && !IsWide(encounter))
         {
-            <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
+            <div class="fight-part">
+                <p class="fight-begins">⚔ @T("Combat", "Fight")</p>
+                <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
+            </div>
         }
         @if (State is not null)
         {
+            <div class="sheet-part">
             <HeroPortraitPanel SystemId="@SystemId" GameId="@GameId" Name="@State.CharacterName" />
             @if (State.IsOver)
             {
@@ -80,6 +102,8 @@
             {
                 <ChoicesPanel @key="_game.Undone" Game="_game" />
             }
+            </div>
+            <div class="journal-part">
             @if (State.Options is { Count: > 0 } options)
             {
                 <section class="panel">
@@ -103,6 +127,7 @@
             <MerchantsPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnAsk="text => _game.Draft = text" />
             <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnTravel="TravelAsync" OnAsk="AskWay" />
             <DiceLogPanel History="State.History" SystemId="@SystemId" />
+            </div>
         }
     </aside>
 
@@ -122,7 +147,7 @@
 </div>
 
 @code {
-    private const string LogId = "story-log";
+    private const string PlayId = "play", LogId = "story-log";
 
     [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public string GameId { get; set; } = "";
@@ -137,6 +162,51 @@
     /// <summary>What the merchants sell and the map can be read, but nothing asked of them: a turn, a fight, a game over.</summary>
     private bool OnlyLooking => _game.Busy || State is { IsOver: true } or { Encounter: not null };
 
+    /// <summary>A level gained: the choices to make before going on.</summary>
+    private bool MustChoose => State is { PendingChoices: not null, ChoicesOptional: false, Encounter: null, IsOver: false };
+
+    // ───── What is on screen ─────
+
+    /// <summary>The part of the page a phone shows: "story", "fight", "sheet" or "journal".</summary>
+    private string _tab = "story";
+
+    private IEnumerable<(string Id, string Label)> Tabs =>
+    [
+        ("story", T("Récit", "Story")),
+        .. State?.Encounter is null ? Array.Empty<(string, string)>() : [("fight", T("⚔ Combat", "⚔ Fight"))],
+        ("sheet", T("Fiche", "Sheet")),
+        ("journal", T("Journal", "Journal")),
+    ];
+
+    /// <summary>Whether the game was in a fight when last drawn; null: not read yet.</summary>
+    private bool? _fighting;
+
+    /// <summary>The page is to be brought to what has just been put on screen: smoothly (a fight begins or ends), or at once (a tab).</summary>
+    private bool? _bring;
+
+    private void OpenTab(string tab) => (_tab, _bring) = (tab, false);
+
+    /// <summary>A fight that begins comes on screen by itself, wherever the player was on the page; once over, the story does.</summary>
+    private void FollowFight()
+    {
+        if (State is null || _fighting == State.Encounter is not null)
+            return;
+        bool opening = _fighting is null;
+        _fighting = State.Encounter is not null;
+        _tab = _fighting.Value ? "fight" : "story";
+        // A game that opens shows its beginning.
+        if (!opening)
+            _bring = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_bring is not { } smoothly)
+            return;
+        _bring = null;
+        await JS.InvokeVoidAsync("rpgPlay.bring", PlayId, LogId, smoothly);
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_game is not null)
@@ -145,15 +215,21 @@
                 return;
             Leave();
             _mapOpen = false;
+            (_tab, _fighting, _bring) = ("story", null, null);
         }
         _game = Games.Open(SystemId, GameId);
         _game.Changed += OnGameChanged;
+        FollowFight();
         // Already there: the player comes back while its turn is being played.
         if (_game.State is null)
             await _game.LoadAsync();
     }
 
-    private void OnGameChanged() => InvokeAsync(StateHasChanged);
+    private void OnGameChanged() => InvokeAsync(() =>
+    {
+        FollowFight();
+        StateHasChanged();
+    });
 
     private void Leave()
     {

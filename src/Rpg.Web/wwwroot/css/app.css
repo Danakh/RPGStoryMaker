@@ -448,9 +448,22 @@ button.small {
 
 @media (max-width: 60rem) {
     .play {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* The parts of the page a phone shows one at a time; wider, their panels are simply the column's. */
+.sheet-part, .journal-part, .sidebar .fight-part {
+    display: contents;
+}
+
+.play-tabs {
+    display: none;
+}
+
+    .play-tabs .to-do {
+        color: #e0b23c;
+    }
 
 .story {
     display: flex;
@@ -460,7 +473,8 @@ button.small {
 
 .story-header {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
     align-items: baseline;
 }
 
@@ -478,6 +492,39 @@ button.small {
     overflow-y: auto;
     padding-right: 0.5rem;
     line-height: 1.5;
+}
+
+/* A fight under the story: enough of the story stays in sight to read what led to it, then what each turn brings. */
+.wide-fight .story-log {
+    height: 35vh;
+}
+
+.fight-begins {
+    margin: 0 0 0.5rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 0.3rem;
+    background: var(--accent);
+    color: white;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    animation: fight-begins 0.7s ease-in-out 3;
+}
+
+/* In the sidebar, the column's own gap is too wide between the two. */
+.sidebar .fight-begins {
+    margin-bottom: -1rem;
+}
+
+@keyframes fight-begins {
+    50% {
+        box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fight-begins {
+        animation: none;
+    }
 }
 
 .recap {
@@ -3263,4 +3310,138 @@ pre.command {
 /* Two buttons at the end of a line (put first, remove) stay together. */
 .fight-tester .story-person-heading button + button {
     margin-left: 0;
+}
+
+/* ---- Phone (and narrow windows) ---- */
+@media (max-width: 60rem) {
+    .app-header {
+        gap: 0.4rem 0.8rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    /* The menu on a line of its own, under the name and the display settings; it slides when it is too long. */
+    .app-nav {
+        order: 1;
+        width: 100%;
+        gap: 0.9rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+        .app-nav a {
+            flex: none;
+            padding: 0.3rem 0;
+        }
+
+    .system-choice {
+        order: 2;
+    }
+
+    /* A game has its rule system. */
+    .on-play .system-choice {
+        display: none;
+    }
+
+    .app-main {
+        padding: 0.75rem;
+    }
+
+    /* Not a grid: the tabs stay at the top of the screen, and a grid would hold them in their row. */
+    .play {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .play-tabs {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        margin: -0.75rem -0.75rem 0;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+    }
+
+        .play-tabs button {
+            flex: 1;
+            min-height: 2.75rem;
+            padding: 0.4rem 0.3rem;
+            border-radius: 0;
+            border-bottom: 3px solid transparent;
+            background: none;
+            color: var(--ink);
+        }
+
+            .play-tabs button.active {
+                border-bottom-color: var(--accent);
+                color: var(--accent);
+                font-weight: bold;
+            }
+
+    .play .panel {
+        padding: 0.75rem;
+    }
+
+    /* Only the part chosen. */
+    .play:is(.tab-sheet, .tab-journal) > .story, .play:not(.tab-fight) .fight-part, .play:not(.tab-sheet) .sheet-part, .play:not(.tab-journal) .journal-part {
+        display: none;
+    }
+
+    .play.tab-sheet .sheet-part, .play.tab-journal .journal-part, .play.tab-fight .sidebar .fight-part {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .sidebar .fight-begins {
+        margin-bottom: 0;
+    }
+
+    /* As tall as the screen: after the sheet. */
+    .sheet-part .hero-portrait {
+        order: 1;
+    }
+
+    .sidebar {
+        gap: 0.75rem;
+    }
+
+    /* The story: the page itself scrolls, and what the player writes stays at the bottom of the screen. */
+    .play.tab-story .story-log {
+        height: auto;
+        overflow: visible;
+        padding-right: 0;
+    }
+
+    .play .player-input {
+        flex-wrap: wrap;
+    }
+
+        .play .player-input input {
+            min-width: 0;
+            flex-basis: 10rem;
+        }
+
+    .play.tab-story .player-input {
+        order: 1;
+        position: sticky;
+        bottom: 0;
+        z-index: 4;
+        margin: 0 -0.75rem -0.75rem;
+        padding: 0.6rem 0.75rem;
+        border-top: 1px solid var(--border);
+        border-radius: 0 0 0.5rem 0.5rem;
+        background: var(--panel);
+    }
+
+    /* The fight: the end of the story above it, its buttons instead of typed commands (those stay in the story's tab, with the engine's). */
+    .play.tab-fight .story-log {
+        height: max(8rem, 25vh);
+    }
+
+    .play.tab-fight :is(.story-header, .player-input, .engine-commands) {
+        display: none;
+    }
 }

@@ -36,6 +36,9 @@ else if (Game.Playing)
     private (bool Playing, int Revision) _shown;
     private bool _scroll;
 
+    /// <summary>To the end even if the player had gone back up: they sent a turn, undid one, opened the game.</summary>
+    private bool _jump;
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
@@ -53,6 +56,7 @@ else if (Game.Playing)
     {
         var now = (Game.Playing, Game.Revision);
         _scroll |= now != _shown;
+        _jump |= now != _shown && !_shown.Playing;
         _shown = now;
     }
 
@@ -60,8 +64,9 @@ else if (Game.Playing)
     {
         if (!_scroll)
             return;
-        _scroll = false;
-        await JS.InvokeVoidAsync("rpg.scrollToEnd", LogId);
+        bool jump = _jump;
+        (_scroll, _jump) = (false, false);
+        await JS.InvokeVoidAsync("rpgPlay.follow", LogId, jump);
     }
 
     protected override void OnDispose() => Game.Turn.Changed -= OnProgress;

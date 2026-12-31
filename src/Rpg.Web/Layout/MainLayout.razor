@@ -11,7 +11,7 @@
 @using System.Reflection
 
 <a class="skip-link" href="@(CurrentPath + "#main")">@L.T("Aller au contenu", "Skip to content")</a>
-<header class="app-header">
+<header class="app-header @(OnPlayPage ? "on-play" : null)">
     <h1><a href="about" title="@L.T("Boîte à outils de jeu de rôle en solo (Solo Roleplaying Toolkit)", "Solo Roleplaying Toolkit")">Soroto</a></h1>
     <nav class="app-nav">
         <NavLink href="about">@L.T("Présentation", "About")</NavLink>
