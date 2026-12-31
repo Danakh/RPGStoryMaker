@@ -169,6 +169,38 @@ public sealed class DocumentMirrorTests
         Assert.Equal(Content(_store), await Reopened());
     }
 
+    /// <summary>The player is told once that their changes are not kept, and once that they are again; without waiting for another change if they ask.</summary>
+    [Fact]
+    public async Task ACopyThatIsLate_IsTold_AndCanBeAskedForAgain()
+    {
+        var mirror = await Open(_store);
+        var told = new List<bool>();
+        mirror.LateChanged += () => told.Add(mirror.Late);
+        _store.Write(Collections.Games, "a", "{}");
+        await mirror.WrittenAsync();
+        Assert.False(mirror.Late);
+
+        _records.Refuses = true;
+        _store.Write(Collections.Games, "a", "{\"x\":1}");
+        await mirror.WrittenAsync();
+        _store.Write(Collections.Games, "a", "{\"x\":2}");
+        await mirror.WrittenAsync();
+        await mirror.RetryAsync();
+        Assert.True(mirror.Late);
+        Assert.Equal([true], told);
+
+        _records.Refuses = false;
+        await mirror.RetryAsync();
+        Assert.False(mirror.Late);
+        Assert.Equal([true, false], told);
+        Assert.Equal(Content(_store), await Reopened());
+
+        // Nothing left to write: nothing is written.
+        _records.Writes.Clear();
+        await mirror.RetryAsync();
+        Assert.Empty(_records.Writes);
+    }
+
     /// <summary>Earlier versions kept the whole store as one text: it is there until its documents are all written.</summary>
     [Fact]
     public async Task AnOlderCopy_IsTakenOver()

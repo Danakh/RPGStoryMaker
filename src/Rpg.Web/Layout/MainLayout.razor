@@ -60,6 +60,10 @@
         }
     </span>
 </header>
+@if (Features.Demo)
+{
+    <SavesBanner Path="@CurrentPath" />
+}
 @if (Features.Demo && Models.Missing)
 {
     @* Soroto in the browser without a model yet: nothing plays until one is plugged in. *@

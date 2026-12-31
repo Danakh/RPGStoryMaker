@@ -1,0 +1,91 @@
+@inherits LocalizedComponent
+@inject IPageSaves Saves
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+@* Soroto in the browser, on every page: the browser does not keep the player's games. *@
+@if (Saves.Trouble == SavesTrouble.Unreadable)
+{
+    <div class="llm-banner" role="alert">
+        <div class="llm-banner-text">
+            <strong>@T("Vos sauvegardes n’ont pas pu être lues.", "Your saves could not be read.")</strong>
+            <p>@T("Le navigateur a refusé à la page l’accès à son stockage (navigation privée, données de site bloquées, disque plein). Vos parties ne sont pas effacées pour autant, mais rien de ce que vous ferez maintenant ne sera gardé. Autorisez les données de ce site, puis rechargez la page.",
+                "The browser refused the page access to its storage (private browsing, site data blocked, disk full). Your games are not erased for all that, but nothing you do now will be kept. Allow this site's data, then reload the page.")</p>
+        </div>
+        <div class="row"><button @onclick="ReloadAsync">@T("Recharger", "Reload")</button></div>
+    </div>
+}
+else if (Saves.Trouble == SavesTrouble.Refused)
+{
+    <div class="llm-banner" role="alert">
+        <div class="llm-banner-text">
+            <strong>@T("Vos dernières actions ne sont pas sauvegardées.", "Your last actions are not saved.")</strong>
+            <p>@T("Le navigateur refuse de les écrire, sans doute faute de place. Vous pouvez continuer à jouer, mais ne fermez pas la page : enregistrez d’abord la partie dans un fichier, ou libérez de la place sur le disque puis réessayez.",
+                "The browser refuses to write them, most likely for lack of room. You can play on, but do not close the page: save the game to a file first, or make some room on the disk and try again.")</p>
+            @if (_error is not null)
+            {
+                <p class="error">@_error</p>
+            }
+        </div>
+        <div class="row">
+            @if (Game is { } game)
+            {
+                <button @onclick="() => ExportAsync(game.System, game.Id)">@T("Enregistrer la partie dans un fichier", "Save the game to a file")</button>
+            }
+            else if (Path != "games")
+            {
+                <a class="button" href="games">@T("Enregistrer mes parties (⬇)", "Save my games (⬇)")</a>
+            }
+            <button class="secondary" disabled="@_retrying" @onclick="RetryAsync">@T("Réessayer", "Try again")</button>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The page shown (relative, without query): from a game, that game is offered as a file.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    private bool _retrying;
+    private string? _error;
+
+    private (string System, string Id)? Game => Path.Split('/') is ["play", var system, var id] ? (system, id) : null;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Saves.Changed += OnSavesChanged;
+    }
+
+    private void OnSavesChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task RetryAsync()
+    {
+        _retrying = true;
+        try
+        {
+            await Saves.RetryAsync();
+        }
+        finally
+        {
+            _retrying = false;
+        }
+    }
+
+    private async Task ExportAsync(string system, string id)
+    {
+        _error = null;
+        try
+        {
+            var json = await Api.GetTextAsync($"api/systems/{system}/games/{id}/export");
+            await JS.InvokeVoidAsync("rpg.download", $"{Uri.UnescapeDataString(id)}.soroto-game.json", json, "application/json");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ReloadAsync() => await JS.InvokeVoidAsync("location.reload");
+
+    protected override void OnDispose() => Saves.Changed -= OnSavesChanged;
+}

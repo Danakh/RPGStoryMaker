@@ -2352,6 +2352,9 @@ button.start-game {
         font-weight: 600;
     }
 
+/* "Ask the browser to keep them", under the list of the games. */
+.saves-keep { margin-bottom: 1rem; }
+
 /* First-run assistant (local Soroto, Tools page): the panel's title inside its folding summary. */
 #setup summary { cursor: pointer; }
 #setup h2.inline { display: inline; }

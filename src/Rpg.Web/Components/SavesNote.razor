@@ -1,0 +1,58 @@
+@inherits LocalizedComponent
+@inject IPageSaves Saves
+
+@* Soroto in the browser, under the list of the games: how long the browser keeps them. *@
+@if (Saves.Trouble != SavesTrouble.Unreadable)
+{
+    <p class="muted">
+        @if (Saves.Kept == true)
+        {
+            @T("Vos parties sont gardées dans ce navigateur, qui ne les effacera pas de lui-même. Effacer les données de ce site les supprime : gardez dans un fichier (⬇) celles qui comptent.",
+                "Your games are kept in this browser, which will not erase them by itself. Clearing this site's data deletes them: keep those that matter in a file (⬇).")
+        }
+        else
+        {
+            @T("Vos parties sont dans ce navigateur, qui peut les effacer si le disque est plein ou, avec Safari, après une semaine sans visite. Gardez dans un fichier (⬇) celles qui comptent.",
+                "Your games are in this browser, which may erase them when the disk is full or, with Safari, after a week without a visit. Keep those that matter in a file (⬇).")
+        }
+    </p>
+    @if (Saves.Kept == false)
+    {
+        <div class="row saves-keep">
+            <button class="secondary small" disabled="@_asking" @onclick="AskAsync">@T("Demander au navigateur de les garder", "Ask the browser to keep them")</button>
+            @if (_declined)
+            {
+                <span class="muted" role="status">@T("Il n’a pas accepté cette fois. Il le fait plus volontiers pour une page souvent visitée ou mise en favori.",
+                    "It did not accept this time. It does so more readily for a page often visited or bookmarked.")</span>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _asking, _declined;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Saves.Changed += OnSavesChanged;
+    }
+
+    private void OnSavesChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task AskAsync()
+    {
+        (_asking, _declined) = (true, false);
+        try
+        {
+            await Saves.AskToKeepAsync();
+            _declined = Saves.Kept == false;
+        }
+        finally
+        {
+            _asking = false;
+        }
+    }
+
+    protected override void OnDispose() => Saves.Changed -= OnSavesChanged;
+}

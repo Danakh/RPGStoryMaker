@@ -22,8 +22,8 @@ public sealed record RecordChange(string Key, string? Value, string? To = null);
 /// Keeps a copy of a <see cref="MemoryDocumentStore"/> in a <see cref="IRecordStorage"/>: the store is filled from it once, then
 /// every change is copied without waiting — the store in memory is the one used. A document is one record and each of its
 /// entries another, so a turn of a game writes that turn only, whatever the game weighs and whatever else is kept. What changes
-/// in one go (a game and its undo point) is written in one go. Refused changes are written with the next ones: the copy is
-/// late, the game goes on.
+/// in one go (a game and its undo point) is written in one go. Refused changes are written with the next ones, or by
+/// <see cref="RetryAsync"/>: the copy is <see cref="Late"/>, the game goes on.
 /// </summary>
 public sealed class DocumentMirror
 {
@@ -62,6 +62,23 @@ public sealed class DocumentMirror
         if (olderKey is not null && await records.ReadAsync(olderKey, olderKey + "\0") is [var older])
             mirror.TakeOver(olderKey, older.Value);
         return mirror;
+    }
+
+    /// <summary>The storage refused the last write: what changed since is in memory only.</summary>
+    public bool Late { get; private set; }
+
+    /// <summary><see cref="Late"/> has another value.</summary>
+    public event Action? LateChanged;
+
+    /// <summary>Asks again for the changes refused; ends as <see cref="WrittenAsync"/>.</summary>
+    public Task RetryAsync()
+    {
+        lock (_gate)
+        {
+            if (_changes.Count > 0 || _replaced is not null)
+                _writing ??= WriteAsync();
+            return _writing ?? Task.CompletedTask;
+        }
     }
 
     /// <summary>Ends when the changes made so far are copied, or refused.</summary>
@@ -156,18 +173,24 @@ public sealed class DocumentMirror
             if (replaced is not null)
                 records.Add(new RecordChange(replaced, null, replaced + "\0"));
             bool written = await _records.WriteAsync(records);
+            bool told;
             lock (_gate)
             {
+                told = Late == written;
+                Late = !written;
                 if (written)
-                {
                     _replaced = null;
-                    continue;
+                else
+                {
+                    foreach (var (document, firstEntry) in changes)
+                        Keep(document, firstEntry);
+                    _writing = null;
                 }
-                foreach (var (document, firstEntry) in changes)
-                    Keep(document, firstEntry);
-                _writing = null;
-                return;
             }
+            if (told)
+                LateChanged?.Invoke();
+            if (!written)
+                return;
         }
     }
 

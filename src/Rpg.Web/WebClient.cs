@@ -13,8 +13,9 @@ public static class WebClient
     /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
     /// </summary>
     /// <param name="turns">Plays the turns of the games in the page (the browser demo); null: the game hub or the API does.</param>
+    /// <param name="saves">The saves kept in the browser, required with <see cref="ClientFeatures.Demo"/>; null: a server keeps them.</param>
     public static WebAssemblyHostBuilder AddSorotoInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
-        ClientFeatures? features = null, IGameTurns? turns = null)
+        ClientFeatures? features = null, IGameTurns? turns = null, IPageSaves? saves = null)
     {
         builder.RootComponents.Add<App>("#app");
         builder.RootComponents.Add<HeadOutlet>("head::after");
@@ -44,6 +45,8 @@ public static class WebClient
         builder.Services.AddSingleton<RunningTurns>();
         var hub = (features ?? ClientFeatures.Server).LiveUpdates ? new Uri(http.BaseAddress, "hubs/game") : null;
         builder.Services.AddSingleton(services => new GameTurnClient(services.GetRequiredService<ApiClient>(), language, hub, turns));
+        if (saves is not null)
+            builder.Services.AddSingleton(saves);
         builder.Services.AddSingleton<OpenGames>();
         builder.Services.AddSingleton<StoryDraft>();
         builder.Services.AddSingleton<FightDraft>();

@@ -18,6 +18,8 @@ Soroto is played **in your browser**: open **[the Soroto page](https://www.ratzn
 | No graphics card, no subscription | An **OpenRouter** API key (free models, a few calls a day) | Depends on the model |
 | Someone runs a **Soroto server** for you | The **Soroto bridge**, signed in to that server (section 8) | Depends on your model |
 
+**Your games** stay in this browser, on this device: clearing the site's data deletes them, and the browser may do it by itself when the disk is full (or, with Safari, after a week without a visit), unless it agreed to keep them (**Games** page). Keep the games that matter in a file (**⬇** in the list); the same page takes them back, on another device too. If a message says that your last actions are not saved, do that before closing the page.
+
 Rather an application on your computer? **Soroto** also exists for Windows, Linux and macOS (section 3): games in a folder, models found on their own.
 
 ## 2. Plug in your model (the Soroto page)
@@ -155,6 +157,8 @@ Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://
 | Une carte graphique de **10 à 16 Go** | **Ollama** ou **LM Studio** : **Gemma 4 12B**, 32k de contexte | Correct (2,6 / 5), plus de réponses corrigées |
 | Ni carte graphique ni abonnement | Une clé d'API **OpenRouter** (modèles gratuits, quelques appels par jour) | Selon le modèle |
 | Quelqu'un fait tourner un **serveur Soroto** pour vous | Le **pont Soroto**, connecté à ce serveur (section 8) | Selon votre modèle |
+
+**Vos parties** restent dans ce navigateur, sur cet appareil : effacer les données du site les supprime, et le navigateur peut le faire de lui-même quand le disque est plein (ou, avec Safari, après une semaine sans visite), sauf s'il a accepté de les garder (page **Parties**). Gardez dans un fichier celles qui comptent (**⬇** dans la liste) ; la même page les reprend, sur un autre appareil aussi. Si un message dit que vos dernières actions ne sont pas sauvegardées, faites-le avant de fermer la page.
 
 Vous préférez une application sur votre ordinateur ? **Soroto** existe aussi pour Windows, Linux et macOS (section 3) : parties dans un dossier, modèles trouvés tout seuls.
 
