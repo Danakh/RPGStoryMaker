@@ -57,7 +57,7 @@ public sealed record SettingEvent
     /// <summary>Ids of the adventures the event offers: never on the board by themselves.</summary>
     public IEnumerable<string> Quests => Steps.SelectMany(s => s.Outcomes).Select(o => o.Quest).OfType<string>().Distinct();
 
-    /// <summary>The generic quests the event gives, a new one each time.</summary>
+    /// <summary>The quests the engine makes for the event: a new one each time from a frame, the campaign's own from a brief.</summary>
     [JsonIgnore]
     public IEnumerable<GenericQuestRule> GenericQuests => Steps.SelectMany(s => s.Outcomes).Select(o => o.Generic).OfType<GenericQuestRule>();
 
@@ -131,6 +131,8 @@ public sealed record SettingEvent
                 {
                     if (outcome.Quest is not null)
                         yield return $"{how}: \"quest\" or \"generic\", not both.";
+                    if (generic.Brief is not null && RepeatDays is not null)
+                        yield return $"{how}: a quest written as a \"brief\" is played once: an event with \"repeatDays\" gives a \"frame\".";
                     if (generic.When.Count > 0)
                         yield return $"{how}: a generic quest given by an event has no \"when\": write it on the event.";
                     if (setting.Campaign?.OpenWorld is not { } open)
@@ -197,8 +199,8 @@ public sealed record SettingEventStep
 /// <param name="Follows">Id of an NPC of the step who goes along with the hero: during the <paramref name="Quest"/>, else at once.</param>
 /// <param name="Joins">Id of an NPC of the step who joins the party for good, with the class of their <see cref="SettingNpc.Recruit"/>.</param>
 /// <param name="Effects">What it changes in the world (option <see cref="GameOptions.Threats"/>).</param>
-/// <param name="Generic">Instead of <paramref name="Quest"/>, a generic quest filled then (<see cref="Quests.QuestFrame"/>), another one each time the event
-/// repeats, with its own effects.</param>
+/// <param name="Generic">Instead of <paramref name="Quest"/>, a quest the engine makes then, with its own effects: a generic one (<see cref="Quests.QuestFrame"/>), another one
+/// each time the event repeats, or one of the campaign's own written as a brief (<see cref="Quests.CampaignBrief"/>), which comes once.</param>
 /// <param name="Imposed">The <paramref name="Quest"/> is forced on the hero; null: they are free to leave it.</param>
 public sealed record SettingEventOutcome(LocalizedText Label, LocalizedText? Input = null, string? Next = null, string? Quest = null,
     string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null, ImposedQuest? Imposed = null,

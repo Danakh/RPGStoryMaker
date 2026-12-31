@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rpg.Game.Tests" />
+    <InternalsVisibleTo Include="Rpg.RuleSystem.Contract" />
   </ItemGroup>
 
   <ItemGroup>

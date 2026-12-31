@@ -23,7 +23,8 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The new headquarters, when they are not the campaign's first.</summary>
     private OtherHub? Moved => Session.Hub is { } id && id != OpenWorld?.Hub ? OpenWorld?.OtherHubs?.FirstOrDefault(h => h.Place == id) : null;
 
-    private string? GuildId => Moved is { } moved ? moved.Guild : OpenWorld?.Guild;
+    /// <summary>The place of the town where quests are taken; null: anywhere.</summary>
+    public string? GuildId => Moved is { } moved ? moved.Guild : OpenWorld?.Guild;
 
     private LocalizedText? Life => Moved is { } moved ? moved.Life : OpenWorld?.Life;
 
@@ -319,7 +320,8 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         if (open.Generic is { } generic && Rules.Quests is { } quests && setting.Resolve() is { } resolved)
         {
             var frames = quests.Frames.Where(f => generic.Frames.Count == 0 || generic.Frames.Any(g => g.Frame == f.Id && Forces.Hold(g.When))).ToList();
-            Quests.Fill(resolved, HubId!, frames, open.Board - Session.Board.Count, f => generic.Frames.FirstOrDefault(g => g.Frame == f.Id)?.Background);
+            Quests.Fill(resolved, HubId!, frames, open.Board - Session.Board.Count, f => generic.Frames.FirstOrDefault(g => g.Frame == f.Id)?.Background,
+                briefs: [.. generic.Briefs.Where(b => Forces.Hold(b.When))], forFrames: generic.Frames.Count > 0 ? 1 : 0);
             Session.Board.AddRange(Session.Quests.Offers);
         }
         Session.BoardParty = PartyKey;

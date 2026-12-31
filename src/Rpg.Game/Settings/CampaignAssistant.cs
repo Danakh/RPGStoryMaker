@@ -165,7 +165,7 @@ public static class CampaignAssistant
             if (rules.Quests is null)
                 sb.AppendLine(l.Pick("Ce système n'a pas de quêtes génériques : il faut au moins une de ces aventures.", "This system has no generic quests: at least one of these adventures is needed."));
         }
-        if (step == CampaignStep.Events && rules.Quests is { } quests)
+        if (step >= CampaignStep.Events && rules.Quests is { } quests)
             sb.AppendLine().AppendLine(l.Pick("## Quêtes génériques (\"frame\")", "## Generic quests (\"frame\")")).AppendLine(string.Join(", ", quests.Frames.Select(f => f.Id)));
         sb.AppendLine().AppendLine($"## {l.Pick("L'étape", "The step")}: {CampaignSteps.Name(step)[l]}").AppendLine(Instructions(step, l));
         sb.AppendLine().AppendLine(l.Pick("## Ce que veut le joueur", "## What the player wants"))
@@ -210,12 +210,46 @@ public static class CampaignAssistant
             """
             "firstCompanion": by default { "from": "events" } with 1 to 3 events of "purpose": "companion" and their NPCs ("npcs", with "recruit"); or { "from": "start", "npc": … }; or { "from": "nobody" }. Each meeting touches on what the campaign is about. These events begin in "town" or during a "quest".
             """),
-        _ => l.Pick(
+        CampaignStep.Events => l.Pick(
             """
-            3 à 6 événements qui font se répondre ce qui précède, et des quêtes en bref : jamais une aventure entière, le moteur l'écrira quand elle sera prise. Un ou deux événements au moins imposent une quête ("generic" avec un "background" propre à la campagne, "imposed": { "days": 7 à 12 } et un "onFailure"). "frames" : 4 à 6 quêtes génériques affichées en ville, avec leur "background" et leurs effets. Vérifie que chaque notoriété a une source ("onSuccess" d'une quête, "effects" d'un événement) et une conséquence ("when", "pursuits"), et que ce que demande le but final peut toujours être gagné par les quêtes de "frames".
+            3 à 6 événements qui font se répondre ce qui précède. Un ou deux au moins imposent une quête : une issue avec "generic", qui a un "brief" et un "onFailure", et "imposed": { "days": 7 à 12 }. La personne qui demande est alors celle de l'étape, sous le même nom, et le "text" de l'événement dit la même chose que le résumé. Un événement qui revient ("repeatDays") prend à la place un "frame" générique, avec un "background" propre à la campagne. Pas encore les quêtes que la ville propose : c'est l'étape suivante.
             """,
             """
-            3 to 6 events that make what comes before answer one another, and quests in brief: never a whole adventure, the engine writes it once it is taken. At least one or two events impose a quest ("generic" with a "background" of this campaign, "imposed": { "days": 7 to 12 } and an "onFailure"). "frames": 4 to 6 generic quests posted in town, with their "background" and effects. Check that each standing has a source (a quest's "onSuccess", an event's "effects") and a consequence ("when", "pursuits"), and that what the final goal asks for can always be earned through the quests of "frames".
-            """),
+            3 to 6 events that make what comes before answer one another. At least one or two impose a quest: an outcome with "generic", which has a "brief" and an "onFailure", and "imposed": { "days": 7 to 12 }. Whoever asks is then someone of the step, under the same name, and the event's "text" says the same thing as the brief. An event that comes back ("repeatDays") takes a generic "frame" instead, with a "background" of this campaign. Not yet the quests the town offers: that is the next step.
+            """) + "\n" + BriefFormat(l),
+        _ => l.Pick(
+            """
+            Les quêtes que la ville propose, celles où se joue la campagne. "briefs" : 5 à 8 quêtes propres à la campagne, chacune { "brief", "when" facultatif, "onSuccess", "onFailure" facultatif }, dans l'ordre où elles seront affichées (quatre à la fois au plus). Chacune touche à l'enjeu : elle sert ou gêne une faction, et sa vérité cachée apprend au joueur une part de celle de la campagne, les premières peu, les dernières presque tout. Trois au moins n'ont pas de "when" ; les autres suivent une quête réussie ({ "quest": id du résumé }), une notoriété, une étape de menace. Une personne différente demande chacune, et deux quêtes de suite ne se ressemblent pas (un vol, une disparition, une négociation, un lieu à explorer).
+            "frames" : 2 à 4 quêtes génériques qui reviennent, avec leur "background" et leurs effets, sans "brief". "questRules" : seulement pour les aventures choisies au concept.
+            Vérifie que chaque notoriété a une source ("onSuccess" d'une quête, "effects" d'un événement) et une conséquence ("when", "pursuits"), et que ce que demande le but final peut toujours être gagné, au besoin par les quêtes de "frames".
+            """,
+            """
+            The quests the town offers, those the campaign is played in. "briefs": 5 to 8 quests of the campaign's own, each one { "brief", optional "when", "onSuccess", optional "onFailure" }, in the order they will be posted (four at a time at most). Each one touches on what the campaign is about: it serves or hinders a faction, and its hidden truth teaches the player a part of the campaign's, the first ones little, the last ones nearly all. At least three have no "when"; the others follow a quest completed ({ "quest": the brief's id }), a standing, a step of a threat. A different person asks for each, and no two in a row are alike (a theft, a disappearance, a negotiation, a place to explore).
+            "frames": 2 to 4 generic quests that come back, with their "background" and effects, without a "brief". "questRules": only for the adventures picked with the concept.
+            Check that each standing has a source (a quest's "onSuccess", an event's "effects") and a consequence ("when", "pursuits"), and that what the final goal asks for can always be earned, if need be through the quests of "frames".
+            """) + "\n" + BriefFormat(l),
     };
+
+    /// <summary>How a quest of the campaign's own is written (<see cref="Quests.CampaignBrief"/>).</summary>
+    private static string BriefFormat(Language l) => l.Pick(
+        """
+        Un "brief" est le résumé d'une quête, jamais une aventure entière : elle sera écrite d'après lui quand le joueur la prendra.
+        - "id" ; "title" : court et propre à cette quête.
+        - "giver" : la personne qui demande et paiera. Quelqu'un du monde ou de la campagne (son nom exact), dans la ville de préférence, ou une personne nouvelle avec un nom propre. "description" : métier, allure, façon de parler, en une phrase.
+        - "place" : le lieu de l'objectif, un seul, à portée de la ville : un lieu connu (son nom exact) ou nouveau. "description" : ce qu'on y voit.
+        - "truth" : pour le MJ seulement. Ce qui se passe vraiment, qui en est la cause et pourquoi, et la surprise que le joueur découvrira. En deux ou trois phrases.
+        - "objective" : une phrase, ce qu'il y a de précis à faire ou à rapporter, dont on sait sans hésiter si c'est fait. Rien de la vérité cachée.
+        - "summary" : ce qui est annoncé au joueur, en deux phrases, à la troisième personne : qui demande (son nom), quoi, où. Rien de la vérité cachée.
+        Une petite histoire, jouable en une soirée : un problème, une cause, une fin. Dans ces textes, aucun chiffre et aucune somme : le moteur fixe la récompense et l'ajoute ; écris les nombres en lettres.
+        """,
+        """
+        A "brief" sums up a quest, never a whole adventure: it will be written from it once the player takes it.
+        - "id"; "title": short, and this quest's own.
+        - "giver": who asks and will pay. Someone of the world or the campaign (their exact name), in the town if possible, or a new person with a proper name. "description": trade, looks, way of speaking, in one sentence.
+        - "place": where the objective is, a single place, within reach of the town: a known one (its exact name) or a new one. "description": what is seen there.
+        - "truth": for the GM only. What is really going on, who is behind it and why, and the surprise the player will find out. In two or three sentences.
+        - "objective": one sentence, what precisely is to be done or brought back, which is plainly done or not. Nothing of the hidden truth.
+        - "summary": what is announced to the player, in two sentences, in the third person: who asks (their name), what, where. Nothing of the hidden truth.
+        A small story, played in one evening: one problem, one cause, one ending. In these texts, no figure and no sum: the engine sets the reward and adds it; write numbers in words.
+        """);
 }

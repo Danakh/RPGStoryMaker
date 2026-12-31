@@ -1052,6 +1052,142 @@ public abstract class RuleSystemContract
             g => trade.MoneyGained(new GmAction(g.GetProperty("type").GetString()!, g)) > 0);
     }
 
+    // ───── The quests of a campaign, written with it as briefs ─────
+
+    private static CampaignBrief OwnQuest(string id, string title, string giver) => new()
+    {
+        Id = id, Title = new(title, title), Giver = new(new(giver, giver), new("Une passeuse.", "A ferrywoman with a rope-burnt voice.")),
+        Place = new(new("The Drowned Chapel", "The Drowned Chapel"), new("Un clocher.", "A steeple that comes out of the lake.")),
+        Truth = new("Tam Fenn s'y cache.", "Tam Fenn hides there with what he stole."), Objective = new("Savoir qui sonne.", "Find out who rings the bell."),
+        Summary = new($"{giver} veut savoir qui sonne la cloche.", $"{giver} wants to know who rings the bell at night."),
+    };
+
+    private (WorldDefinition World, CampaignDefinition Campaign) CampaignOf(params GenericQuestRule[] briefs) =>
+        (new() { Id = "lake", Title = new("Le Lac", "The Lake"), Summary = new("Un lac.", "A lake."), Description = new("Un lac.", "A lake."),
+            Locations = [new() { Id = "dawnvale", Name = new("Aubeval", "Dawnvale"), Description = new("Un bourg.", "A village."), Kind = LocationKind.Settlement }] },
+        new() { Id = "bells", World = "lake", Title = new("Les cloches", "The Bells"), Summary = new("Des cloches.", "Bells."), Start = "dawnvale", Options = ["threats"], Level = Hero(false).Level ?? 1,
+            Standings = [new() { Id = "trust", Name = new("Confiance", "Trust"), Levels = [new(0, new("inconnu", "stranger")), new(5, new("ami", "friend"))] }],
+            OpenWorld = new("dawnvale", Board: 3, Generic: new() { Posted = 3, Briefs = briefs }) });
+
+    private static GenericQuestRule[] TwoBells => [
+        new() { Brief = OwnQuest("bell", "The Bell Under the Lake", "Oda Fenn"), OnSuccess = [new() { Standing = "trust", Add = 2 }] },
+        new() { Brief = OwnQuest("same-giver", "The Lost Oar", "Oda Fenn") },
+        new() { Brief = OwnQuest("after", "The Second Bell", "Ivo Marsh"), When = [new() { Quest = "bell" }] }];
+
+    /// <summary>
+    /// The campaign's own quests come first on the board, one per person; the one taken is written in full, or played from its brief when no quest
+    /// is written. It changes the world, does not come back, and opens the one that waits for it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACampaignsOwnQuests_ArePostedAsBriefs_WrittenWhenTaken_AndPlayedOnce(bool written)
+    {
+        var (world, campaign) = CampaignOf(TwoBells);
+        Assert.Empty(campaign.Validate(world, _ => null, Rules));
+        var session = GameSession.Create("bells", "Bells", Rules, Hero(false), Language.English, 4, setting: new GameSetting { World = world, Campaign = campaign });
+        var author = new Rpg.AI.ScriptedProvider(written ? [JsonSerializer.Serialize(PlanOf())] : []);
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var options = new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = written };
+        var engine = walker.Engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(walker, author: author), options);
+        await engine.StartAsync();
+
+        Assert.Equal("bell", engine.Quests.BriefOf(session.Board[0]));
+        // The two others of the board are the system's: one waits for the bell, the other's giver has a quest here already.
+        Assert.All(session.Board.Skip(1), id => Assert.Null(engine.Quests.BriefOf(id)));
+        var offer = engine.TownChoices[0].Adventure;
+        Assert.Contains("who rings the bell", offer.Summary.English);
+        // The truth is not the GM's before the quest is taken.
+        Assert.DoesNotContain("hides there", engine.Town.TownReminder());
+
+        session = GameRepository.Deserialize(GameRepository.Serialize(session));
+        engine = walker.Engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(walker, author: author), options);
+        await engine.ForceProgressAsync("town:" + offer.Id);
+        Assert.Equal(written ? 1 : 0, author.Requests.Count);
+        Assert.Equal(written ? 4 : 3, engine.Adventure!.Scenes.Count);
+        if (written)
+            Assert.Contains("hides there", author.Requests[0].Messages[^1].Content);
+
+        for (int i = 0; i < 40 && session.CompletedAdventures.Count == 0; i++)
+        {
+            while (session.PendingRolls.Count > 0)
+                await engine.RollAsync();
+            if (session.CompletedAdventures.Count == 0)
+                await engine.PlayAsync(session.Suggestions.FirstOrDefault() ?? "I go on.");
+        }
+        Assert.Equal([offer.Id], session.CompletedAdventures);
+        Assert.Equal(2, session.World.Standings.Single().Value);
+        var next = session.Board.Select(engine.Quests.BriefOf).OfType<string>().ToList();
+        Assert.Equal(["same-giver", "after"], next);
+        Assert.Equal(next.Count, session.Quests.Briefs.Count);
+        Assert.Equal(next.Count, session.Quests.Given.Count);
+    }
+
+    [Fact]
+    public void ACampaignsBrief_IsChecked()
+    {
+        IReadOnlyList<string> Errors(params GenericQuestRule[] briefs) => CampaignOf(briefs) is var (world, campaign) ? campaign.Validate(world, _ => null, Rules) : [];
+        var bell = OwnQuest("bell", "The Bell", "Oda Fenn");
+        // A number alone is written in words by the engine, a sum is not.
+        Assert.Empty(Errors(new GenericQuestRule { Brief = bell with { Truth = new("Depuis 3 jours.", "For 3 days.") } }));
+        Assert.Contains(Errors(new GenericQuestRule { Brief = bell with { Objective = new("Payé 50po.", "Paid 50gp.") } }), e => e.Contains("objective: no figure"));
+        Assert.Contains(Errors(new GenericQuestRule { Brief = bell with { Summary = new("Quelqu'un demande.", "Someone asks.") } }), e => e.Contains("name who asks, \"Oda Fenn\""));
+        Assert.Contains(Errors(new GenericQuestRule { Frame = Rules.Quests!.Frames[0].Id }), e => e.Contains("needs a \"brief\""));
+        Assert.Contains(Errors(new() { Brief = bell }, new() { Brief = bell }), e => e.Contains("two quests have the id \"bell\""));
+        Assert.Contains(Errors(new GenericQuestRule { Brief = bell, When = [new() { Quest = "nothing" }] }), e => e.Contains("nor briefs"));
+    }
+
+    /// <summary>Whoever asks died or joined the party: their quest is not posted.</summary>
+    [Fact]
+    public async Task ACampaignsBrief_NeedsWhoeverAsksForIt()
+    {
+        var (world, campaign) = CampaignOf(new GenericQuestRule { Brief = OwnQuest("bell", "The Bell", "Oda Fenn") });
+        campaign = campaign with { Npcs = [new() { Id = "oda", Name = new("Oda Fenn", "Oda Fenn"), Description = new("Une passeuse.", "A ferrywoman."), Location = "dawnvale", Attitude = Rpg.Game.World.NpcAttitude.Friendly }] };
+        var session = GameSession.Create("bells", "Bells", Rules, Hero(false), Language.English, 4, setting: new GameSetting { World = world, Campaign = campaign });
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var engine = walker.Engine = new GameEngine(session, Rules, walker, options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+        await engine.StartAsync();
+        Assert.Equal("oda", session.Quests.Briefs.Values.Single().GiverId);
+        session.World.Npcs.Single(n => n.SourceId == "oda").Status = Rpg.Game.World.NpcStatus.Dead;
+        engine.Town.DrawBoard();
+        Assert.Empty(session.Quests.Briefs);
+        Assert.Empty(session.Quests.Given);
+        Assert.NotEmpty(session.Board);
+    }
+
+    /// <summary>An event forces one of the campaign's own quests on the hero: the GM knows what is announced of it, and it comes once.</summary>
+    [Fact]
+    public async Task AnEvent_GivesOneOfTheCampaignsOwnQuests()
+    {
+        var (world, campaign) = CampaignOf();
+        var event1 = new SettingEvent
+        {
+            Id = "oda-comes", Title = new("Oda", "Oda"), Due = true, When = [new() { Measure = WorldMeasure.Level, Min = 1 }],
+            Steps = [new() { Id = "asks", Moments = [EventMoment.Town], Text = new("Elle entre.", "She walks in."), Outcomes = [new(new("elle demande", "she asks"), Input: new("l'écouter", "listen to her"),
+                Imposed: new(Days: 8), Generic: new() { Brief = OwnQuest("bell", "The Bell Under the Lake", "Oda Fenn"), OnFailure = [new() { Standing = "trust", Add = 1 }] })] }],
+        };
+        campaign = campaign with { Options = ["threats", "story-events"], Events = [event1] };
+        Assert.Empty(campaign.Validate(world, _ => null, Rules));
+        Assert.Contains((campaign with { Events = [event1 with { RepeatDays = 3 }] }).Validate(world, _ => null, Rules), e => e.Contains("is played once"));
+
+        var session = GameSession.Create("bells", "Bells", Rules, Hero(false), Language.English, 4, setting: new GameSetting { World = world, Campaign = campaign });
+        var gm = new Rpg.AI.ScriptedProvider([Answer("Dawnvale.", TownPrompts.StayLabel.English), Answer("She asks.", TownPrompts.StayLabel.English)]);
+        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+        await engine.StartAsync();
+        engine.Events.Reach(EventMoment.Town, new TurnOutputs(null));
+        var told = session.Story.CurrentScene.Transcript[^1].Content;
+        Assert.Contains("wants to know who rings the bell", told);
+        Assert.DoesNotContain("hides there", told);
+        await engine.PlayAsync("listen to her");
+        var forced = engine.TownChoices[0];
+        Assert.Equal(("bell", true), (engine.Quests.BriefOf(forced.Adventure.Id), forced.Imposed));
+        engine.Town.DrawBoard();
+        Assert.Equal(forced.Adventure.Id, engine.TownChoices[0].Adventure.Id);
+        await engine.ForceProgressAsync("refuse:" + forced.Adventure.Id);
+        Assert.Equal(1, session.World.Standings.Single().Value);
+        Assert.False(engine.Quests.CanGive(event1.GenericQuests.Single()));
+    }
+
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>
     [Fact]
     public void EveryChoiceLeftToTheAuthor_IsOneTheSystemPlays()

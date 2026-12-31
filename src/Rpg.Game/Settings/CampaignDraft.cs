@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
@@ -22,8 +23,10 @@ public enum CampaignStep
     Goals,
     /// <summary>Where the first companion comes from.</summary>
     Companions,
-    /// <summary>The events, the quests they impose, and what the quests change in the world.</summary>
+    /// <summary>The events, and the quests they impose.</summary>
     Events,
+    /// <summary>The quests the town offers, and what they change in the world.</summary>
+    Quests,
 }
 
 /// <summary>Who wrote a step: what the model wrote stays hidden from the player, who will play it.</summary>
@@ -77,15 +80,21 @@ public sealed record GoalsPart(IReadOnlyList<CampaignGoal> Goals);
 
 public sealed record CompanionsPart(FirstCompanion FirstCompanion, IReadOnlyList<SettingNpc>? Npcs = null, IReadOnlyList<SettingEvent>? Events = null);
 
-/// <param name="Frames">The generic quests posted on the board, and what each one changes in the world.</param>
-public sealed record EventsPart(IReadOnlyList<SettingEvent> Events, IReadOnlyList<SettingNpc>? Npcs = null, IReadOnlyList<GenericQuestRule>? Frames = null,
-    IReadOnlyList<QuestRule>? QuestRules = null);
+public sealed record EventsPart(IReadOnlyList<SettingEvent> Events, IReadOnlyList<SettingNpc>? Npcs = null);
+
+/// <param name="Briefs">The campaign's own quests (<see cref="GenericQuestRule.Brief"/>), and what each one changes in the world.</param>
+/// <param name="Frames">The generic quests that come back beside them.</param>
+/// <param name="QuestRules">What the adventures picked with the concept change.</param>
+public sealed record QuestsPart(IReadOnlyList<GenericQuestRule> Briefs, IReadOnlyList<GenericQuestRule>? Frames = null, IReadOnlyList<QuestRule>? QuestRules = null);
 
 /// <summary>The steps' parts, put together into a campaign and checked.</summary>
 public static class CampaignSteps
 {
     /// <summary>Quests on the board of a campaign written this way.</summary>
     private const int Board = 4;
+
+    /// <summary>Quests of its own a campaign needs at least: the system's frames say nothing of its story.</summary>
+    private const int LeastBriefs = 3;
 
     public static IReadOnlyList<CampaignStep> All { get; } = Enum.GetValues<CampaignStep>();
 
@@ -96,7 +105,8 @@ public static class CampaignSteps
         CampaignStep.Standings => new("Les notoriétés", "The standings"),
         CampaignStep.Goals => new("Les buts", "The goals"),
         CampaignStep.Companions => new("Le premier compagnon", "The first companion"),
-        _ => new("Les événements et les quêtes imposées", "The events and imposed quests"),
+        CampaignStep.Events => new("Les événements et les quêtes imposées", "The events and imposed quests"),
+        _ => new("Les quêtes de la ville", "The town's quests"),
     };
 
     public static LocalizedText Description(CampaignStep step) => step switch
@@ -106,7 +116,8 @@ public static class CampaignSteps
         CampaignStep.Standings => new("Ce pour quoi le héros peut devenir connu, et qui s'en mêle.", "What the hero may become known for, and who takes an interest."),
         CampaignStep.Goals => new("Les étapes, le grand but de la campagne et ce qui peut le compliquer.", "The milestones, the campaign's great goal and what may make it harder."),
         CampaignStep.Companions => new("D'où vient le premier compagnon : un événement, dès le départ, ou personne.", "Where the first companion comes from: an event, the very start, or nobody."),
-        _ => new("Ce qui arrive au héros, ce qu'on lui impose, et ce que ses quêtes changent.", "What befalls the hero, what is forced on them, and what their quests change."),
+        CampaignStep.Events => new("Ce qui arrive au héros, et ce qu'on lui impose.", "What befalls the hero, and what is forced on them."),
+        _ => new("Ce que la ville propose au héros, chaque quête en résumé, et ce qu'elles changent dans le monde.", "What the town offers the hero, each quest as a brief, and what they change in the world."),
     };
 
     public static bool TryParse(string? text, out CampaignStep step) => Enum.TryParse(text, ignoreCase: true, out step) && Enum.IsDefined(step);
@@ -118,7 +129,8 @@ public static class CampaignSteps
         CampaignStep.Standings => typeof(StandingsPart),
         CampaignStep.Goals => typeof(GoalsPart),
         CampaignStep.Companions => typeof(CompanionsPart),
-        _ => typeof(EventsPart),
+        CampaignStep.Events => typeof(EventsPart),
+        _ => typeof(QuestsPart),
     };
 
     private static T? Read<T>(CampaignDraft draft, CampaignStep step) where T : class =>
@@ -134,6 +146,7 @@ public static class CampaignSteps
         var standings = Read<StandingsPart>(draft, CampaignStep.Standings);
         var companions = Read<CompanionsPart>(draft, CampaignStep.Companions);
         var events = Read<EventsPart>(draft, CampaignStep.Events);
+        var posted = Read<QuestsPart>(draft, CampaignStep.Quests);
         var factions = (Read<PowersPart>(draft, CampaignStep.Powers)?.Factions ?? []).Select(f =>
             f.Threat is { } threat && standings?.Pursuits?.FirstOrDefault(p => p.Faction == f.Id) is { } pursuit ? f with { Threat = threat with { DrivenBy = pursuit.Standing } } : f);
         var quests = concept.Quests ?? [];
@@ -159,9 +172,9 @@ public static class CampaignSteps
             FirstCompanion = companions?.FirstCompanion,
             Npcs = [.. companions?.Npcs ?? [], .. events?.Npcs ?? []],
             Events = [.. companions?.Events ?? [], .. events?.Events ?? []],
-            QuestRules = events?.QuestRules ?? [],
+            QuestRules = posted?.QuestRules ?? [],
             OpenWorld = new OpenWorldDefinition(concept.Hub, concept.Guild, Board: Board, Life: concept.Life, Quests: quests,
-                Generic: rules.Quests is null ? null : new GenericQuests { Posted = quests.Count == 0 ? Board : 1, Frames = events?.Frames ?? [] }),
+                Generic: rules.Quests is null ? null : new GenericQuests { Posted = quests.Count == 0 ? Board : Board / 2, Briefs = posted?.Briefs ?? [], Frames = posted?.Frames ?? [] }),
         };
     }
 
@@ -191,14 +204,14 @@ public static class CampaignSteps
         if (campaign is null)
             return ["The concept comes first."];
         var known = Assemble(before, rules, library) is { } earlier ? Errors(earlier, rules, library).ToHashSet(StringComparer.Ordinal) : [];
-        return [.. Errors(campaign, rules, library).Where(e => !known.Contains(e)).Concat(Expected(campaign, step, library)).Distinct()];
+        return [.. Errors(campaign, rules, library).Where(e => !known.Contains(e)).Concat(Expected(campaign, step, rules, library)).Distinct()];
     }
 
     private static IReadOnlyList<string> Errors(CampaignDefinition campaign, IGameRules rules, SettingLibrary library) =>
         campaign.Validate(library.Worlds.FirstOrDefault(w => w.Id == campaign.World), id => library.Adventures.FirstOrDefault(a => a.Id == id), rules);
 
     /// <summary>What a step must bring, on top of being valid.</summary>
-    private static IEnumerable<string> Expected(CampaignDefinition campaign, CampaignStep step, SettingLibrary library)
+    private static IEnumerable<string> Expected(CampaignDefinition campaign, CampaignStep step, IGameRules rules, SettingLibrary library)
     {
         var l = campaign.Language ?? Language.English;
         switch (step)
@@ -218,7 +231,9 @@ public static class CampaignSteps
                 else if (campaign.Goals.Single(g => g.Final).Epilogue is null)
                     yield return "The final goal needs an \"epilogue\".";
                 break;
-            case CampaignStep.Events:
+            case CampaignStep.Quests:
+                if (rules.Quests?.Tailored is not null && campaign.OpenWorld!.Generic!.Briefs.Count is < LeastBriefs and var written)
+                    yield return $"The campaign needs at least {LeastBriefs} quests of its own in \"briefs\" ({written} written).";
                 foreach (var problem in CampaignCoherence.Problems(campaign))
                     yield return problem;
                 break;
@@ -253,9 +268,13 @@ public static class CampaignSteps
                     var first => Line($"Quelqu'un croisera votre route au cours des {first?.Within ?? FirstCompanion.DefaultWithin} premières aventures.",
                         $"Someone will cross your path within the first {first?.Within ?? FirstCompanion.DefaultWithin} adventures."),
                 }];
-            default:
+            case CampaignStep.Events:
                 return [Line($"Événements : {campaign.Events.Count}, dont {campaign.Events.Count(e => e.Imposes)} qui imposent une quête.",
                     $"Events: {campaign.Events.Count}, {campaign.Events.Count(e => e.Imposes)} of them imposing a quest.")];
+            default:
+                var (own, frames) = (campaign.OpenWorld!.Generic?.Briefs.Count ?? 0, campaign.OpenWorld.Generic?.Frames.Count ?? 0);
+                return [Line($"Quêtes propres à la campagne : {own}, chacune écrite en entier quand vous la prendrez ; quêtes génériques qui reviennent : {frames}.",
+                    $"Quests of the campaign's own: {own}, each written in full once you take it; generic quests that come back: {frames}.")];
         }
     }
 }
@@ -268,10 +287,12 @@ public static class CampaignCoherence
     {
         var problems = new List<string>();
         var generic = campaign.OpenWorld?.Generic?.Frames ?? [];
+        var briefs = campaign.OpenWorld?.Generic?.Briefs ?? [];
         // Quests and events that come once, then those that come again as long as the game lasts.
         List<WorldEffect> once =
         [
             .. campaign.QuestRules.SelectMany(r => r.OnSuccess.Concat(r.OnFailure)),
+            .. briefs.SelectMany(b => b.OnSuccess.Concat(b.OnFailure)),
             .. campaign.Goals.SelectMany(g => g.OnReached),
             .. campaign.StateRules.SelectMany(r => r.OnGained.Concat(r.OnLost)),
             .. campaign.Events.Where(e => e.RepeatDays is null).SelectMany(Effects),
@@ -287,10 +308,16 @@ public static class CampaignCoherence
         foreach (var standing in campaign.Standings)
         {
             if (!once.Concat(again).Any(e => e.Standing == standing.Id && e.Add > 0))
-                problems.Add($"Nothing raises the standing \"{standing.Id}\": give it a source (the \"onSuccess\" of a generic frame or of a quest, an event's \"effects\").");
+                problems.Add($"Nothing raises the standing \"{standing.Id}\": give it a source (the \"onSuccess\" of a brief or of a generic frame, an event's \"effects\").");
             if (!read.Any(c => c.Standing == standing.Id) && !campaign.Factions.Any(f => f.Threat?.DrivenBy == standing.Id))
-                problems.Add($"Nothing depends on the standing \"{standing.Id}\": give it a consequence (the \"when\" of an event, of a generic frame…).");
+                problems.Add($"Nothing depends on the standing \"{standing.Id}\": give it a consequence (the \"when\" of a brief, of a generic frame, of an event…).");
         }
+        // A quest that waits for another: the first ones must wait for none.
+        var played = campaign.Briefs().Select(b => b.Id).Except(briefs.Select(b => b.Brief?.Id)).Concat(campaign.AllAdventures()).ToHashSet();
+        var waiting = briefs.Where(b => b.Brief is not null).ToList();
+        while (waiting.RemoveAll(b => b.When.All(c => c.Quest is null || !c.Failed && !c.Done || played.Contains(c.Quest)) && played.Add(b.Brief!.Id)) > 0) { }
+        foreach (var never in waiting)
+            problems.Add($"The brief \"{never.Brief!.Id}\" is never posted: the quests its \"when\" names wait for one another.");
         // Whatever befell the hero, the final goal must stay possible: what it asks for, setbacks included, must be within reach.
         foreach (var condition in campaign.Goals.Where(g => g.Final).SelectMany(g => g.When.Concat(g.Setbacks.SelectMany(s => s.Require))))
         {
@@ -298,7 +325,7 @@ public static class CampaignCoherence
                 continue;
             bool Raises(WorldEffect e) => e.Add > 0 && (condition.Standing is not null ? e.Standing == subject : e.Faction == subject);
             if (!again.Any(Raises) && once.Where(Raises).Sum(e => e.Add) is var most && most < condition.Min)
-                problems.Add($"The final goal asks for \"{subject}\" at {condition.Min}, but the campaign can only raise it by {most}: raise it from a generic frame's \"onSuccess\", which comes back, or ask for less.");
+                problems.Add($"The final goal asks for \"{subject}\" at {condition.Min}, but the campaign can only raise it by {most}: raise it more in the \"onSuccess\" of the \"briefs\", or from a generic frame's, which comes back.");
         }
         return problems;
     }
@@ -318,7 +345,17 @@ public sealed class CampaignDrafts(IDocumentStore store)
     /// <exception cref="LocalizedException">Unknown draft.</exception>
     public CampaignDraft Find(string id) => Read(id) ?? throw new LocalizedException($"Brouillon inconnu : « {id} ».", $"Unknown draft: \"{id}\".");
 
-    private CampaignDraft? Read(string id) => store.Read(Collections.Drafts, id) is { } json ? JsonSerializer.Deserialize<CampaignDraft>(json, Adventure.PlayerJsonOptions) : null;
+    private CampaignDraft? Read(string id) => store.Read(Collections.Drafts, id) is { } json && JsonSerializer.Deserialize<CampaignDraft>(json, Adventure.PlayerJsonOptions) is { } draft
+        ? draft with { Steps = [.. draft.Steps.Select(WithoutQuests)] } : null;
+
+    /// <summary>The events of a draft begun before the quests had a step of their own (2026-12-31) held them: they are to be written again, there.</summary>
+    private static DraftStep WithoutQuests(DraftStep step)
+    {
+        if (step.Step != CampaignStep.Events || JsonNode.Parse(step.Json) is not JsonObject events)
+            return step;
+        bool older = events.Remove("frames") | events.Remove("questRules");
+        return older ? step with { Json = events.ToJsonString(Adventure.PlayerJsonOptions) } : step;
+    }
 
     /// <exception cref="LocalizedException">The world is unknown or in another language; too many drafts.</exception>
     public CampaignDraft Create(string world, Language language, SettingLibrary library)

@@ -67,14 +67,14 @@ public class DemoTests
         var (backend, client) = Demo("en");
         var url = $"api/systems/{System}/campaign-drafts";
         var draft = await Read<CampaignDraftDto>(await client.PostAsJsonAsync(url, new NewCampaignDraftRequest("sunreach-lands")));
-        Assert.Equal(("concept", 6), (draft.Next, draft.Steps.Count));
+        Assert.Equal(("concept", 7), (draft.Next, draft.Steps.Count));
         var refused = await Read<DraftStepResultDto>(await client.PostAsJsonAsync($"{url}/{draft.Id}/steps", new DraftStepRequest("concept", Json: "{ }")));
         Assert.False(refused.Accepted);
         Assert.NotEmpty(refused.Errors);
         Assert.Equal(HttpStatusCode.BadGateway, (await client.PostAsJsonAsync($"{url}/{draft.Id}/ideas", new DraftStepRequest("concept"))).StatusCode);
 
         foreach (var (step, json) in new[] { ("concept", CampaignAssistantTests.Concept), ("powers", CampaignAssistantTests.Powers), ("standings", CampaignAssistantTests.Standings),
-            ("goals", CampaignAssistantTests.Goals), ("companions", CampaignAssistantTests.Companions), ("events", CampaignAssistantTests.Events) })
+            ("goals", CampaignAssistantTests.Goals), ("companions", CampaignAssistantTests.Companions), ("events", CampaignAssistantTests.Events), ("quests", CampaignAssistantTests.Quests) })
         {
             Assert.Contains("properties", await client.GetStringAsync($"{url}/schema/{step}"));
             var result = await Read<DraftStepResultDto>(await client.PostAsJsonAsync($"{url}/{draft.Id}/steps", new DraftStepRequest(step, Json: json)));

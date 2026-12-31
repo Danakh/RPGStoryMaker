@@ -412,7 +412,7 @@ public sealed record CampaignDefinition : SettingLayer
     public IEnumerable<WorldCondition> Conditions() =>
     [
         .. QuestRules.SelectMany(r => r.When),
-        .. (OpenWorld?.Generic?.Frames ?? []).SelectMany(g => g.When),
+        .. (OpenWorld?.Generic?.Frames ?? []).Concat(OpenWorld?.Generic?.Briefs ?? []).SelectMany(g => g.When),
         .. Events.SelectMany(e => e.When),
         .. Goals.SelectMany(g => g.When.Concat(g.Setbacks.SelectMany(s => s.When.Concat(s.Require)))),
         .. Factions.SelectMany(f => f.Threat?.Until ?? []),
@@ -422,6 +422,9 @@ public sealed record CampaignDefinition : SettingLayer
 
     /// <summary>Ids of every adventure a game of the campaign may play: its own, then the quests of its open world.</summary>
     public IEnumerable<string> AllAdventures() => Adventures.Concat(OpenWorld?.Quests ?? []);
+
+    /// <summary>Its quests written as briefs: those of the board, then those its events give.</summary>
+    public IEnumerable<Quests.CampaignBrief> Briefs() => (OpenWorld?.Generic?.Briefs ?? []).Concat(Events.SelectMany(e => e.GenericQuests)).Select(q => q.Brief).OfType<Quests.CampaignBrief>();
 
     /// <param name="world">The campaign's world (<see cref="World"/>).</param>
     /// <param name="adventures">Finds an adventure by id (system's and player's), null when unknown.</param>
@@ -465,6 +468,8 @@ public sealed record CampaignDefinition : SettingLayer
             errors.Add($"{Id}: goal \"{twice.Key}\" written twice.");
         errors.AddRange(Goals.SelectMany(g => g.Errors(this, setting)));
         errors.AddRange(FirstCompanion?.Errors(this, setting, rules) ?? []);
+        foreach (var id in Briefs().Select(b => b.Id).Concat(AllAdventures().Distinct()).GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key))
+            errors.Add($"{Id}: two quests have the id \"{id}\": a brief needs an id of its own.");
         foreach (var id in AllAdventures().GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
         foreach (var id in AllAdventures().Distinct())

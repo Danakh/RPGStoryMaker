@@ -22,7 +22,7 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
         if (condition.Goal is { } goal)
             return Session.Goals.Reached.Contains(goal) == condition.Done;
         if (condition.Quest is { } quest)
-            return condition.Failed ? Session.FailedAdventures.Contains(quest) : Session.CompletedAdventures.Contains(quest) == condition.Done;
+            return condition.Failed ? Session.FailedAdventures.Any(Is) : Session.CompletedAdventures.Any(Is) == condition.Done;
         int? value = condition switch
         {
             { Standing: { } id } => Session.World.Standings.FirstOrDefault(s => s.Id == id)?.Value,
@@ -35,6 +35,8 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
         };
         // Neither a standing nor a threat exists while the option is off: nothing written on them happens.
         return value is { } known && (condition.Measure is not null || Session.Options.Threats) && condition.Allows(known);
+
+        bool Is(string adventure) => adventure == condition.Quest || Quests.BriefOf(adventure) == condition.Quest;
     }
 
     private Faction? FactionOf(string id) => Session.World.Factions.FirstOrDefault(f => f.SourceId == id);

@@ -5,7 +5,7 @@ namespace Rpg.Contracts;
 /// <param name="Next">Id of the first step to write, or to go over again because an earlier one changed; null: ready to be finished.</param>
 public sealed record CampaignDraftDto(string Id, string Language, string WorldId, string WorldTitle, string? Title, IReadOnlyList<DraftStepDto> Steps, string? Next);
 
-/// <param name="Id">"concept", "powers", "standings", "goals", "companions" or "events".</param>
+/// <param name="Id">"concept", "powers", "standings", "goals", "companions", "events" or "quests".</param>
 /// <param name="Status">"missing", "done", or "review": an earlier step was written again, and this one no longer agrees with it.</param>
 /// <param name="ByModel">The author model wrote it: its content is kept from the player unless they ask for it.</param>
 /// <param name="Outline">What the player may read of it without spoiling the game.</param>

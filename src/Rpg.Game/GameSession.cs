@@ -53,15 +53,15 @@ public sealed class QuestState
     public int Filled { get; set; }
     /// <summary>Ids of the quests taken, the current one included.</summary>
     public List<string> Taken { get; init; } = [];
-    /// <summary>The variants of the frames already met (<see cref="Quests.FilledQuest.Drawn"/>), per offer id until it is taken.</summary>
+    /// <summary>The variants of the frames already met (<see cref="Quests.FilledQuest.Drawn"/>), or the campaign's brief it was made from, by quest id: those of an offer nobody took are forgotten.</summary>
     public Dictionary<string, IReadOnlyList<string>> Drawn { get; init; } = [];
-    /// <summary>The quests written for this game (<see cref="Quests.TailoredQuest"/>), still a brief: on offer, by id.</summary>
+    /// <summary>The quests written for this game or its campaign (<see cref="Quests.TailoredQuest"/>), still a brief: on offer or given by an event, by id.</summary>
     public Dictionary<string, Quests.QuestBrief> Briefs { get; init; } = [];
     /// <summary>The goal the player set their character (<see cref="Quests.PersonalGoal"/>), as they read it: it waits for their answer.</summary>
     public Quests.QuestBrief? Goal { get; set; }
     /// <summary>The turn the last one was asked for.</summary>
     public int? BriefedAt { get; set; }
-    /// <summary>The quests an event gave, not over yet, by id, with what they change in the world (<see cref="SettingEventOutcome.Generic"/>).</summary>
+    /// <summary>The quests an event gave and the campaign's own (<see cref="Quests.CampaignBrief"/>), not over yet, by id, with what they change in the world (<see cref="SettingEventOutcome.Generic"/>).</summary>
     public Dictionary<string, GenericQuestRule> Given { get; init; } = [];
     /// <summary>What was paid in advance on a quest's reward, by adventure id, in the system's smallest coin (<see cref="QuestAdvance"/>).</summary>
     public Dictionary<string, long> Advances { get; init; } = [];

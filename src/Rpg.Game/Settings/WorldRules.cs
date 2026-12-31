@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Rpg.Game.Quests;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -54,7 +55,7 @@ public sealed record WorldCondition
     public string? Faction { get; init; }
     /// <summary>Id of a faction: how many steps of its threat are reached.</summary>
     public string? Threat { get; init; }
-    /// <summary>Id of an adventure of the campaign: completed, not completed when <see cref="Done"/> is false, or failed (<see cref="Failed"/>).</summary>
+    /// <summary>Id of an adventure of the campaign, or of one of its briefs (<see cref="CampaignBrief"/>): completed, not completed when <see cref="Done"/> is false, or failed (<see cref="Failed"/>).</summary>
     public string? Quest { get; init; }
     /// <summary>Id of a goal of the campaign: reached, or not when <see cref="Done"/> is false.</summary>
     public string? Goal { get; init; }
@@ -80,8 +81,8 @@ public sealed record WorldCondition
         }
         if (Quest is not null)
         {
-            if (setting.Campaign is { } campaign && !campaign.AllAdventures().Contains(Quest))
-                yield return $"{where}: the quest \"{Quest}\" is not one of the campaign's adventures.";
+            if (setting.Campaign is { } campaign && !campaign.AllAdventures().Contains(Quest) && !campaign.Briefs().Any(b => b.Id == Quest))
+                yield return $"{where}: the quest \"{Quest}\" is not one of the campaign's adventures nor briefs.";
             yield break;
         }
         if (Goal is not null)
@@ -232,8 +233,8 @@ public sealed record StateRule
 }
 
 /// <summary>
-/// The generic quests of the rule system (<see cref="Quests.QuestFrame"/>) an open world posts among those written for it: filled anew each time the
-/// board is drawn, so that it never runs dry.
+/// The quests an open world posts beside the adventures written for it: the campaign's own, written as briefs, then the generic ones of the
+/// rule system (<see cref="QuestFrame"/>), filled anew each time the board is drawn, so that it never runs dry.
 /// </summary>
 public sealed record GenericQuests
 {
@@ -241,6 +242,8 @@ public sealed record GenericQuests
     public required int Posted { get; init; }
     /// <summary>The frames posted, and what each one changes in the world; none: every frame of the system, without effects.</summary>
     public IReadOnlyList<GenericQuestRule> Frames { get; init; } = [];
+    /// <summary>The campaign's own quests, each one a <see cref="GenericQuestRule.Brief"/> played once: posted in this order, before the frames.</summary>
+    public IReadOnlyList<GenericQuestRule> Briefs { get; init; } = [];
 
     public IEnumerable<string> Errors(string owner, OpenWorldDefinition open, ResolvedSetting setting, IGameRules? rules)
     {
@@ -253,19 +256,25 @@ public sealed record GenericQuests
             yield return $"{where}: this rule system has none.";
         foreach (var twice in Frames.GroupBy(f => f.Frame).Where(g => g.Count() > 1))
             yield return $"{where}: the frame \"{twice.Key}\" is listed twice.";
-        foreach (var frame in Frames)
-        {
-            foreach (var error in frame.Errors(where, setting, rules))
-                yield return error;
-        }
+        if (Frames.Any(f => f.Brief is not null))
+            yield return $"{where}: a \"brief\" goes in \"briefs\", not in \"frames\".";
+        if (Briefs.Any(b => b.Brief is null))
+            yield return $"{where}: each of the \"briefs\" needs a \"brief\".";
+        foreach (var error in Frames.Concat(Briefs).SelectMany(q => q.Errors(where, setting, rules)))
+            yield return error;
     }
 }
 
-/// <summary>What a campaign makes of a generic quest: whom it serves and against whom, which gives its effects.</summary>
+/// <summary>
+/// A quest the engine makes for a campaign: one of its own written as a <see cref="Brief"/>, or a <see cref="Frame"/> of the system and what the
+/// campaign makes of it, whom it serves and against whom, which gives its effects.
+/// </summary>
 public sealed record GenericQuestRule
 {
-    /// <summary>Id of the frame.</summary>
-    public required string Frame { get; init; }
+    /// <summary>The campaign's own quest; null: the <see cref="Frame"/>'s.</summary>
+    public CampaignBrief? Brief { get; init; }
+    /// <summary>Id of the frame; not read beside a <see cref="Brief"/>.</summary>
+    public string? Frame { get; init; }
     /// <summary>What must be true of the world for it to be posted.</summary>
     public IReadOnlyList<WorldCondition> When { get; init; } = [];
     /// <summary>For the GM: who is behind it in this campaign ("the smugglers pay, the navy wants the cargo"), added to the quest's background.</summary>
@@ -275,8 +284,13 @@ public sealed record GenericQuestRule
 
     public IEnumerable<string> Errors(string owner, ResolvedSetting setting, IGameRules? rules)
     {
-        var where = $"{owner}, frame \"{Frame}\"";
-        if (rules is not null && rules.Quests?.Frames.Any(f => f.Id == Frame) != true)
+        var where = Brief is { } own ? $"{owner}, brief \"{own.Id}\"" : $"{owner}, frame \"{Frame}\"";
+        if (Brief is not null)
+            foreach (var error in Brief.Errors(owner, setting, rules))
+                yield return error;
+        else if (Frame is null)
+            yield return $"{owner}: a quest needs a \"brief\" or a \"frame\".";
+        else if (rules is not null && rules.Quests?.Frames.Any(f => f.Id == Frame) != true)
             yield return $"{where}: unknown.";
         foreach (var error in When.SelectMany(c => c.Errors(where, setting)).Concat(OnSuccess.Concat(OnFailure).SelectMany(e => e.Errors(where, setting))))
             yield return error;

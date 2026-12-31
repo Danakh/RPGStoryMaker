@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Rpg.Core.Dice;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Quests;
 using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Story;
@@ -230,7 +231,8 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         Log(new StoryEventBegun(begun.Id, step.Id, note));
         TellGm(Language.Pick(
             $"{GmPrompts.EngineTag(Language)} Un événement survient maintenant, en plus de ce qui se passe (notes pour toi, à ne pas réciter) : {step.Text[Language]} Fais-le arriver dans ta prochaine narration, à l'endroit où est le personnage, sans décider à sa place.",
-            $"{GmPrompts.EngineTag(Language)} An event happens now, on top of what is going on (notes for you, not to be recited): {step.Text[Language]} Bring it about in your next narration, where the character is, without deciding for them.") + (step.Outcomes.Any(o => o.Generic is not null) ? " " + UnwrittenQuest : ""));
+            $"{GmPrompts.EngineTag(Language)} An event happens now, on top of what is going on (notes for you, not to be recited): {step.Text[Language]} Bring it about in your next narration, where the character is, without deciding for them.") + (step.Outcomes.Any(o => o.Generic is { Brief: null }) ? " " + UnwrittenQuest : "")
+            + string.Concat(step.Outcomes.Select(o => o.Generic?.Brief).OfType<CampaignBrief>().DistinctBy(b => b.Id).Select(b => " " + BriefedQuest(b))));
         Sync();
     }
 
@@ -241,6 +243,11 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
     private string UnwrittenQuest => Language.Pick(
         "La quête dont il s'agit n'est pas encore écrite : le moteur en donnera les noms, les lieux et les détails quand le personnage l'aura prise. D'ici là, ceux qui parlent n'en disent pas plus que ces notes : n'invente ni le nom de la personne, de l'objet ou du lieu en cause, ni circonstance ; si le joueur demande, ils répondent qu'on lui dira tout s'il accepte.",
         "The quest this is about is not written yet: the engine will give its names, places and details once the character has taken it. Until then, whoever speaks says no more than these notes: invent neither the name of the person, object or place concerned, nor any circumstance; if the player asks, they answer that everything will be told if they agree.");
+
+    /// <summary>Told with an event that brings one of the campaign's own quests: what is announced of it, and that the rest comes later.</summary>
+    private string BriefedQuest(CampaignBrief brief) => Language.Pick(
+        $"La quête dont il s'agit est « {brief.Title[Language]} » : {brief.Summary[Language]} Ceux qui parlent peuvent dire cela, et rien de plus : le moteur donnera le reste quand le personnage l'aura prise. N'invente ni autre nom, ni autre lieu, ni circonstance, ni somme ; si le joueur demande, ils répondent qu'on lui dira tout s'il accepte.",
+        $"The quest this is about is \"{brief.Title[Language]}\": {brief.Summary[Language]} Whoever speaks may say this, and nothing more: the engine will give the rest once the character has taken it. Invent no other name, place, circumstance nor sum; if the player asks, they answer that everything will be told if they agree.");
 
     /// <summary>An NPC of the event is where the hero is: in the world from now on, met.</summary>
     private void Enter(string id)

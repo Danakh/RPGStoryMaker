@@ -33,6 +33,9 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The player's option that has a quest written.</summary>
     private const string AskOption = QuestOption + "?";
 
+    /// <summary>In <see cref="QuestState.Drawn"/>, the campaign's brief a quest was made from: this, then its id.</summary>
+    private const string BriefKey = "brief/";
+
     /// <summary>A filled quest's id: this, its frame, its number.</summary>
     private const string Prefix = "quest-";
 
@@ -131,13 +134,27 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     /// <param name="background">What the campaign adds to the background of a frame's quests.</param>
     /// <param name="keep">Offers that stay, besides those.</param>
-    public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null, IReadOnlyList<string>? keep = null)
+    /// <param name="briefs">The campaign's own quests, which come first, in order, those already taken left out.</param>
+    /// <param name="forFrames">Places they leave to the frames.</param>
+    public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null, IReadOnlyList<string>? keep = null,
+        IReadOnlyList<GenericQuestRule>? briefs = null, int forFrames = 0)
     {
         var adventures = Session.Setting!.Adventures;
         Withdraw([.. State.Offers.Except(keep ?? [])]);
         most += State.Offers.Count;
         var random = FillRandom();
         var played = Played();
+        // One of the campaign's quests per person: with somebody giving two, the GM takes one for the other.
+        var givers = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in briefs ?? [])
+        {
+            if (State.Offers.Count >= Math.Max(1, most - forFrames) || State.Offers.Count >= most)
+                break;
+            if (played.Contains(BriefKey + rule.Brief!.Id) || MakeOwn(rule, setting, settlement) is not { } own || !givers.Add(TextKeys.Normalize(own.Brief.Giver)))
+                continue;
+            State.Offers.Add(own.Quest.Id);
+            Keep(own.Quest, own.Brief, rule);
+        }
         // The frames least played first, so that two escorts do not follow each other while something else is left.
         foreach (var frame in frames.OrderBy(f => State.Taken.Count(t => FrameOf(t) == f.Id))
             .ThenBy(_ => random.NextInt(0, 1_000_000)).ToList())
@@ -162,6 +179,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             State.Offers.Remove(gone);
             State.Drawn.Remove(gone);
             State.Briefs.Remove(gone);
+            State.Given.Remove(gone);
         }
     }
 
@@ -186,20 +204,49 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             : quest with { Adventure = quest.Adventure with { Background = LocalizedText.Create(l => quest.Adventure.Background[l] + " " + background[l]) } };
     }
 
+    /// <summary>One of the campaign's own quests as its brief alone gives it, not kept yet; null when whoever asks cannot now.</summary>
+    private (Adventure Quest, QuestBrief Brief)? MakeOwn(GenericQuestRule rule, ResolvedSetting setting, string settlement, bool byEvent = false) =>
+        rule.Brief!.For(Language, setting, Session.World, settlement, Town.GuildId, [.. Party.Living.Select(m => m.Character.Level ?? 1)], NextSeed(), rule.Background, byEvent) is { } brief
+        && QuestAuthor.Outline(IdOf(TailoredQuest.Frame, State.Filled + 1), brief, Rules, setting, Session.World, Language) is { } quest ? (quest, brief) : null;
+
+    private void Keep(Adventure quest, QuestBrief brief, GenericQuestRule rule)
+    {
+        State.Filled++;
+        State.Drawn[quest.Id] = [BriefKey + rule.Brief!.Id];
+        State.Briefs[quest.Id] = brief;
+        State.Given[quest.Id] = rule;
+        Session.Setting!.Adventures.Add(quest);
+    }
+
+    /// <summary>The id of the campaign's brief (<see cref="CampaignBrief"/>) the quest <paramref name="id"/> was made from; null for any other.</summary>
+    public string? BriefOf(string id) => State.Drawn.GetValueOrDefault(id)?.FirstOrDefault(d => d.StartsWith(BriefKey, StringComparison.Ordinal))?[BriefKey.Length..];
+
+    /// <summary>The same for one of the campaign's own quests, written as a brief.</summary>
+    private (Adventure Quest, QuestBrief Brief)? MakeOwnGiven(GenericQuestRule given) =>
+        Town is { OpenWorld: not null, HubId: { } hub } && Session.Setting?.Resolve() is { } setting && !State.Drawn.Keys.Any(id => BriefOf(id) == given.Brief!.Id)
+            ? MakeOwn(given, setting, hub, byEvent: true) : null;
+
     /// <summary>The generic quest an event's outcome gives now, from the hub of the open world; null when none suits the party.</summary>
     private FilledQuest? MakeGiven(GenericQuestRule given) =>
         Town is { OpenWorld: not null, HubId: { } hub } && Session.Setting?.Resolve() is { } setting && Rules.Quests?.Frames.FirstOrDefault(f => f.Id == given.Frame) is { } frame
             ? Make(frame, setting, hub, FillRandom(), Played(), given.Background) : null;
 
     /// <summary>An event may give <paramref name="given"/> to the party as it stands.</summary>
-    public bool CanGive(GenericQuestRule given) => MakeGiven(given) is not null;
+    public bool CanGive(GenericQuestRule given) => given.Brief is null ? MakeGiven(given) is not null : MakeOwnGiven(given) is not null;
 
     /// <summary>
-    /// An event gives the hero a generic quest, a new one each time: it is not one of the <see cref="QuestState.Offers"/>, which the
+    /// An event gives the hero a generic quest, a new one each time, or one of the campaign's own: it is not one of the <see cref="QuestState.Offers"/>, which the
     /// next board replaces. Returns its id; null when none suits the party.
     /// </summary>
     public string? Give(GenericQuestRule given)
     {
+        if (given.Brief is not null)
+        {
+            if (MakeOwnGiven(given) is not { } own)
+                return null;
+            Keep(own.Quest, own.Brief, given);
+            return own.Quest.Id;
+        }
         if (MakeGiven(given) is not { } quest)
             return null;
         var id = quest.Adventure.Id;
@@ -226,7 +273,8 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         State.Offers.Remove(quest.Id);
         State.Taken.Add(quest.Id);
         if (State.Briefs.Remove(quest.Id, out var brief))
-            return await Engine.QuestWriter.WriteWholeAsync(outputs, quest, brief, recent, cancellationToken);
+            // A campaign's own quest is played from its brief alone when no quest is written.
+            return Options.WriteQuests ? await Engine.QuestWriter.WriteWholeAsync(outputs, quest, brief, recent, cancellationToken) : quest;
         return FrameOf(quest.Id) is null ? quest : await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
     }
 

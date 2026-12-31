@@ -34,13 +34,21 @@ public sealed class CampaignAssistantTests
     internal const string Events = """
         { "events": [ { "id": "the-toll", "title": "The Toll", "due": true, "repeatDays": 8, "when": [ { "standing": "trust", "min": 3 } ],
             "steps": [ { "id": "asked", "moments": [ "town" ], "text": "A carter weeps at the gate.", "outcomes": [ { "label": "the hero hears them out", "imposed": { "days": 8 },
-              "generic": { "frame": "theft", "background": "The riders took it.", "onSuccess": [ { "threat": "salt-riders", "add": -1 } ], "onFailure": [ { "standing": "trust", "add": -1 } ] } } ] } ] } ],
+              "generic": { "frame": "theft", "background": "The riders took it.", "onSuccess": [ { "threat": "salt-riders", "add": -1 } ], "onFailure": [ { "standing": "trust", "add": -1 } ] } } ] } ] } ] }
+        """;
+    internal const string Quests = """
+        { "briefs": [ { "brief": { "id": "burned-cart", "title": "The Burned Cart", "giver": { "name": "Mara Quill", "description": "A tired carter." }, "place": { "name": "The Black Bend", "description": "Wheel ruts and ashes." },
+              "truth": "The riders wear the council's boots.", "objective": "Bring back the cart's strongbox.", "summary": "Mara Quill asks for help on the salt road. Nobody else dares." }, "onSuccess": [ { "standing": "trust", "add": 1 } ] },
+            { "brief": { "id": "missing-clerk", "title": "The Missing Clerk", "giver": { "name": "Tobin Ash", "description": "A tired scribe." }, "place": { "name": "The Toll House", "description": "Wheel ruts and ashes." },
+              "truth": "The riders wear the council's boots.", "objective": "Find the clerk who kept the toll book.", "summary": "Tobin Ash asks for help on the salt road. Nobody else dares." }, "onSuccess": [ { "standing": "trust", "add": 1 } ] },
+            { "brief": { "id": "riders-camp", "title": "The Riders' Camp", "giver": { "name": "Sela Voss", "description": "A tired drover." }, "place": { "name": "The Salt Hollow", "description": "Wheel ruts and ashes." },
+              "truth": "The riders wear the council's boots.", "objective": "Learn who pays the riders.", "summary": "Sela Voss asks for help on the salt road. Nobody else dares." }, "when": [ { "quest": "missing-clerk" } ], "onSuccess": [ { "standing": "trust", "add": 1 } ] } ],
           "frames": [ { "frame": "escort", "background": "The riders watch the road.", "onSuccess": [ { "standing": "trust", "add": 1 } ] },
                       { "frame": "beast", "onSuccess": [ { "standing": "trust", "add": 1 } ] } ] }
         """;
 
     private static readonly (CampaignStep Step, string Json)[] Written =
-        [(CampaignStep.Concept, Concept), (CampaignStep.Powers, Powers), (CampaignStep.Standings, Standings), (CampaignStep.Goals, Goals), (CampaignStep.Companions, Companions), (CampaignStep.Events, Events)];
+        [(CampaignStep.Concept, Concept), (CampaignStep.Powers, Powers), (CampaignStep.Standings, Standings), (CampaignStep.Goals, Goals), (CampaignStep.Companions, Companions), (CampaignStep.Events, Events), (CampaignStep.Quests, Quests)];
 
     private static (SettingLibrary Library, CampaignDrafts Drafts, CampaignDraft Draft) New()
     {
@@ -65,7 +73,7 @@ public sealed class CampaignAssistantTests
     public void StepByStep_TheCampaignIsWritten_ThenPlayed()
     {
         var (library, drafts, draft) = New();
-        draft = Through(draft, CampaignStep.Events, library);
+        draft = Through(draft, CampaignStep.Quests, library);
         drafts.Save(draft);
         Assert.Null(drafts.Find(draft.Id).Next);
 
@@ -76,6 +84,7 @@ public sealed class CampaignAssistantTests
         var campaign = library.FindCampaign("the-salt-road");
         Assert.Equal("trust", campaign.Factions.Single().Threat!.DrivenBy);
         Assert.Equal(["story-events", "threats"], campaign.Options);
+        Assert.Equal(["burned-cart", "missing-clerk", "riders-camp"], campaign.Briefs().Select(b => b.Id));
         var (setting, start) = library.Setup(null, campaign.Id, null);
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pregenerated.OfClass("rogue")!), Language.English, 1, adventure: start, setting: setting);
         Assert.True(session.Options.Threats);
@@ -105,18 +114,48 @@ public sealed class CampaignAssistantTests
     public void EveryStanding_NeedsASourceAndAConsequence_AndTheFinalGoalStaysPossible()
     {
         var (library, _, draft) = New();
-        draft = Through(draft, CampaignStep.Companions, library);
-        var noSource = CampaignAssistant.Write(draft, CampaignStep.Events, Events.Replace("{ \"standing\": \"trust\", \"add\": 1 }", ""), Rules, library);
+        var companions = Through(draft, CampaignStep.Companions, library);
+        draft = Through(draft, CampaignStep.Events, library);
+        var noSource = CampaignAssistant.Write(draft, CampaignStep.Quests, Quests.Replace("{ \"standing\": \"trust\", \"add\": 1 }", ""), Rules, library);
         Assert.Contains(noSource.Errors, e => e.Contains("Nothing raises the standing \"trust\""));
         Assert.Contains(noSource.Errors, e => e.Contains("can only raise it by 0"));
 
         // Neither the goals, the pursuit nor an event read a second standing.
         var idle = Standings.Replace("} ],\n  \"pursuits\"", "}, { \"id\": \"fear\", \"name\": \"Fear\", \"levels\": [ { \"at\": 0, \"name\": \"a\" }, { \"at\": 2, \"name\": \"b\" } ] } ],\n  \"pursuits\"");
         Assert.NotEqual(Standings, idle);
-        var two = CampaignAssistant.Write(draft, CampaignStep.Standings, idle, Rules, library).Draft;
-        Assert.Contains(CampaignAssistant.Write(two, CampaignStep.Events, Events, Rules, library).Errors, e => e.Contains("Nothing depends on the standing \"fear\""));
+        var two = CampaignAssistant.Write(companions, CampaignStep.Standings, idle, Rules, library).Draft;
+        two = CampaignAssistant.Write(two, CampaignStep.Events, Events, Rules, library).Draft;
+        Assert.Contains(CampaignAssistant.Write(two, CampaignStep.Quests, Quests, Rules, library).Errors, e => e.Contains("Nothing depends on the standing \"fear\""));
 
         Assert.Empty(CampaignCoherence.Problems(Rules.Campaigns.Single(c => c.Id == "highcairn-guild")));
+    }
+
+    [Fact]
+    public void TheCampaignsOwnQuests_AreEnough_AndNoneWaitsForever()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        Assert.Contains(CampaignAssistant.Write(draft, CampaignStep.Quests, """{ "briefs": [] }""", Rules, library).Errors, e => e.Contains("at least 3 quests of its own"));
+        var waits = CampaignAssistant.Write(draft, CampaignStep.Quests, Quests.Replace("\"quest\": \"missing-clerk\"", "\"quest\": \"riders-camp\""), Rules, library);
+        Assert.Contains(waits.Errors, e => e.Contains("\"riders-camp\" is never posted"));
+        // Their titles and truths are for the game to tell.
+        var campaign = CampaignSteps.Assemble(Through(draft, CampaignStep.Quests, library), Rules, library)!;
+        var outline = Assert.Single(CampaignSteps.Outline(campaign, CampaignStep.Quests, new ResolvedSetting(library.FindWorld("sunreach-lands"), campaign))).English;
+        Assert.Contains("own: 3", outline);
+        Assert.DoesNotContain("Clerk", outline);
+    }
+
+    /// <summary>A draft begun before the quests had a step of their own is still read: they are left to write.</summary>
+    [Fact]
+    public void AnOlderDraft_HasItsQuestsLeftToWrite()
+    {
+        var (library, drafts, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        var events = draft.Find(CampaignStep.Events)!;
+        drafts.Save(draft.With(events with { Json = events.Json.TrimEnd()[..^1] + """, "frames": [ { "frame": "escort" } ] }""" }));
+        var read = drafts.Find(draft.Id);
+        Assert.Equal(CampaignStep.Quests, read.Next);
+        Assert.Empty(CampaignSteps.Problems(read, CampaignStep.Events, Rules, library));
     }
 
     [Fact]
