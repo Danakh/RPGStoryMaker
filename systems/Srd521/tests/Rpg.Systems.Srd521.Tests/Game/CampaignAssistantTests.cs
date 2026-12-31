@@ -182,6 +182,95 @@ public sealed class CampaignAssistantTests
         var (library, _, draft) = New();
         draft = Through(draft, CampaignStep.Quests, library);
         Assert.All(CampaignSteps.All, s => Assert.InRange(CampaignAssistant.Prompt(draft, s, null, Rules, library).Length, 1, 80_000));
+
+        // As talkative as Qwen4 was: eight events of six steps. The quests come after them all, and an answer sent back needs as much room again.
+        var events = System.Text.Json.Nodes.JsonNode.Parse(Events)!;
+        var list = events["events"]!.AsArray();
+        var steps = Enumerable.Range(0, 6).Select(i => $$"""{ "id": "s{{i}}", "moments": [ "town" ], "text": "Step {{i}}. {{new string('x', 400)}}", "outcomes": [ { "label": "{{new string('l', 50)}}", "input": "{{new string('i', 50)}}"{{(i < 5 ? $", \"next\": \"s{i + 1}\"" : "")}} } ] }""");
+        for (int i = 0; i < 8; i++)
+            list.Add(System.Text.Json.Nodes.JsonNode.Parse($$"""{ "id": "e{{i}}", "title": "E{{i}}", "steps": [ {{string.Join(", ", steps)}} ] }"""));
+        var written = CampaignAssistant.Write(draft, CampaignStep.Events, events.ToJsonString(), Rules, library);
+        Assert.Empty(written.Errors);
+        var prompt = CampaignAssistant.Prompt(written.Draft, CampaignStep.Quests, null, Rules, library);
+        Assert.InRange(prompt.Length, 1, 80_000);
+        Assert.Contains("\"e7\"", prompt);
+        Assert.Contains("Step 0.", prompt);
+        Assert.DoesNotContain("Step 1.", prompt);
+    }
+
+    /// <summary>Cut short for lack of room (Qwen4, 2026-12-31), an answer is asked for again without being sent back.</summary>
+    [Fact]
+    public async Task AnAnswerCutShort_IsAskedForAgain_Shorter()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        var model = new CutModel(new(Quests[..200], "length", null), new(Quests.Replace("\"add\": 1", "\"add\": 1 }, { \"standing\": \"trust\", \"add\": 0"), "stop", null));
+        var result = await CampaignAssistant.GenerateAsync(model, draft, CampaignStep.Quests, null, Rules, library);
+        // Its effects that add nothing are left out.
+        Assert.Empty(result.Errors);
+        Assert.DoesNotContain("\"add\": 0", result.Draft.Find(CampaignStep.Quests)!.Json);
+        Assert.Equal(2, result.Attempts);
+        Assert.Contains("cut short", Assert.Single(model.Requests[1].Messages).Content);
+
+        var never = new CutModel([.. Enumerable.Repeat(new LlmResponse("{", "length", null), 3)]);
+        Assert.Contains("cut short", Assert.Single((await CampaignAssistant.GenerateAsync(never, draft, CampaignStep.Quests, null, Rules, library)).Errors));
+    }
+
+    /// <summary>What the campaign lacks is known before its quests are written, and an id that is no slug is made one, wherever it is named.</summary>
+    [Fact]
+    public void WhatIsMissing_IsSaidAtOnce_AndABriefsId_IsMadeASlug()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        Assert.Contains("Nothing raises the standing \"trust\"", CampaignAssistant.Prompt(draft, CampaignStep.Quests, null, Rules, library));
+        var written = CampaignAssistant.Write(draft, CampaignStep.Quests, Quests.Replace("missing-clerk", "The Clerk's Book"), Rules, library, StepAuthor.Model);
+        Assert.Empty(written.Errors);
+        var briefs = CampaignSteps.Assemble(written.Draft, Rules, library)!.OpenWorld!.Generic!.Briefs;
+        Assert.Equal(["burned-cart", "the-clerks-book", "riders-camp"], briefs.Select(b => b.Brief!.Id));
+        Assert.Contains(briefs, b => b.When.Any(c => c.Quest is { } quest && briefs.Any(other => other.Brief!.Id == quest)));
+    }
+
+    /// <summary>One slip among many quests: only what changes is asked for, and the rest is kept as it was. Then, if need be, the whole step.</summary>
+    [Fact]
+    public async Task ASlipInALongStep_IsCorrectedAlone()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        var quests = System.Text.Json.Nodes.JsonNode.Parse(Quests)!;
+        var slip = quests["briefs"]![0]!.DeepClone();
+        slip["onSuccess"]![0]!["standing"] = "nobody";
+        var wrong = quests.DeepClone();
+        wrong["briefs"]![0] = slip.DeepClone();
+        var right = quests["briefs"]![0]!.ToJsonString();
+        LlmResponse Said(string text) => new(text, "stop", null);
+
+        var model = new CutModel(Said(wrong.ToJsonString()), Said($$"""{ "briefs": [ {{right}} ], "frames": [] }"""));
+        var result = await CampaignAssistant.GenerateAsync(model, draft, CampaignStep.Quests, null, Rules, library);
+        Assert.Empty(result.Errors);
+        Assert.Contains("holding only the one or few elements to change", model.Requests[1].Messages[^1].Content);
+        var generic = CampaignSteps.Assemble(result.Draft, Rules, library)!.OpenWorld!.Generic!;
+        Assert.Equal(["burned-cart", "missing-clerk", "riders-camp"], generic.Briefs.Select(b => b.Brief!.Id));
+        Assert.Equal(["escort", "beast"], generic.Frames.Select(f => f.Frame));
+
+        var stubborn = new CutModel(Said(wrong.ToJsonString()), Said($$"""{ "briefs": [ {{slip.ToJsonString()}} ] }"""), Said(Quests));
+        Assert.Empty((await CampaignAssistant.GenerateAsync(stubborn, draft, CampaignStep.Quests, null, Rules, library)).Errors);
+        Assert.Contains("missing-clerk", stubborn.Requests[2].Messages[1].Content);
+        Assert.Contains("complete corrected file", stubborn.Requests[2].Messages[^1].Content);
+    }
+
+    private sealed class CutModel(params LlmResponse[] answers) : ILlmProvider
+    {
+        public List<LlmRequest> Requests { get; } = [];
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            return Task.FromResult(answers[Requests.Count - 1]);
+        }
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
     /// <summary>What Qwen4 got wrong (2026-12-31): a town named and never written, and a field it had no use for left empty.</summary>

@@ -683,7 +683,7 @@ public static class ContentAuthoring
         _ => rules.Adventures.FirstOrDefault() is { } adventure ? Serialize(adventure) : null,
     };
 
-    private static readonly JsonSerializerOptions Compact = new(Adventure.PlayerJsonOptions) { WriteIndented = false };
+    internal static readonly JsonSerializerOptions Compact = new(Adventure.PlayerJsonOptions) { WriteIndented = false };
 
     internal static void AppendJson(StringBuilder sb, JsonNode node, bool indented = true)
     {

@@ -314,7 +314,7 @@ public static class CampaignCoherence
             if (!once.Concat(again).Any(e => e.Standing == standing.Id && e.Add > 0))
                 problems.Add($"Nothing raises the standing \"{standing.Id}\": give it a source (the \"onSuccess\" of a brief or of a generic frame, an event's \"effects\").");
             if (!read.Any(c => c.Standing == standing.Id) && !campaign.Factions.Any(f => f.Threat?.DrivenBy == standing.Id))
-                problems.Add($"Nothing depends on the standing \"{standing.Id}\": give it a consequence (the \"when\" of a brief, of a generic frame, of an event…).");
+                problems.Add($"Nothing depends on the standing \"{standing.Id}\": give it a consequence, in a field the engine reads and not in a text: add {{ \"standing\": \"{standing.Id}\", \"min\": {standing.Levels.Skip(1).FirstOrDefault()?.At ?? 1} }} to the \"when\" list of one of the \"briefs\" or \"frames\", which is then posted only from that level on.");
         }
         // A quest that waits for another: the first ones must wait for none.
         var played = campaign.Briefs().Select(b => b.Id).Except(briefs.Select(b => b.Brief?.Id)).Concat(campaign.AllAdventures()).ToHashSet();

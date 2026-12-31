@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Rpg.AI;
 using Rpg.Game.Rules;
 using Rpg.Localization;
@@ -25,6 +26,9 @@ public sealed record StepResult(CampaignDraft Draft, IReadOnlyList<string> Error
 public static class CampaignAssistant
 {
     public const int IdeasOffered = 3;
+
+    /// <summary>Characters the settled events may take in the prompt of the step after them; past it, only their first step keeps its text.</summary>
+    private const int EventsBudget = 12_000;
 
     private sealed record IdeaList(IReadOnlyList<StepIdea> Ideas);
 
@@ -55,7 +59,7 @@ public static class CampaignAssistant
     /// <summary>
     /// What a small model gets wrong corrected or not, and has only one right reading (Qwen4, 2026-12-31): set right rather than sent back, an attempt
     /// taking it minutes. Only the final goal's epilogue is told; whoever joins or follows is there; an event of the first companion's step in which
-    /// someone joins is of purpose "companion".
+    /// someone joins is of purpose "companion"; an effect that adds nothing is none; a brief's id is made a slug.
     /// </summary>
     private static object SetRight(object part)
     {
@@ -67,12 +71,29 @@ public static class CampaignAssistant
                 Events = [.. events.Select(WithWhoeverComes).Select(e => e.Steps.SelectMany(s => s.Outcomes).Any(o => o.Joins is not null) ? e with { Purpose = EventPurpose.Companion } : e)],
             },
             EventsPart events => events with { Events = [.. events.Events.Select(WithWhoeverComes)] },
+            QuestsPart quests => quests with { Briefs = [.. quests.Briefs.Select(Counting).Select(WithSlugs)], Frames = quests.Frames is { } frames ? [.. frames.Select(Counting)] : null },
             _ => part,
         };
 
+        static GenericQuestRule Counting(GenericQuestRule rule) => rule with { OnSuccess = Real(rule.OnSuccess), OnFailure = Real(rule.OnFailure) };
+
+        static GenericQuestRule WithSlugs(GenericQuestRule rule) => rule with
+        {
+            Brief = rule.Brief is { } brief ? brief with { Id = Slug(brief.Id) } : null,
+            When = [.. rule.When.Select(c => c.Quest is { } quest ? c with { Quest = Slug(quest) } : c)],
+        };
+
+        static string Slug(string id) => string.Join('-', id.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries).Select(TextKeys.Normalize).Where(w => w.Length > 0));
+
+        static IReadOnlyList<WorldEffect> Real(IReadOnlyList<WorldEffect> effects) => [.. effects.Where(e => e.Add != 0 || e.Hub is not null)];
+
         static SettingEvent WithWhoeverComes(SettingEvent e) => e with
         {
-            Steps = [.. e.Steps.Select(s => s with { Npcs = [.. s.Npcs.Concat(s.Outcomes.SelectMany(o => new[] { o.Joins, o.Follows }).OfType<string>()).Distinct()] })],
+            Steps = [.. e.Steps.Select(s => s with
+            {
+                Npcs = [.. s.Npcs.Concat(s.Outcomes.SelectMany(o => new[] { o.Joins, o.Follows }).OfType<string>()).Distinct()],
+                Outcomes = [.. s.Outcomes.Select(o => o with { Effects = o.Effects is { } effects ? Real(effects) : null, Generic = o.Generic is { } generic ? Counting(generic) : null })],
+            })],
         };
     }
 
@@ -82,20 +103,86 @@ public static class CampaignAssistant
         bool useSchema = true, int maxCorrections = ContentGenerator.DefaultMaxCorrections, CancellationToken cancellationToken = default)
     {
         CheckOrder(draft, step);
-        var messages = new List<LlmMessage> { LlmMessage.User(Prompt(draft, step, wish, rules, library)) };
+        var prompt = Prompt(draft, step, wish, rules, library);
+        IReadOnlyList<LlmMessage> messages = [LlmMessage.User(prompt)];
+        IReadOnlyList<string> errors = [];
+        // The answer of which only what changes is asked for; null: the whole step is.
+        string? kept = null;
         var schema = useSchema ? new LlmJsonSchema($"campaign_{step.ToString().ToLowerInvariant()}", JsonSerializer.SerializeToElement(Schema(step, rules))) : null;
         for (int attempt = 1; ; attempt++)
         {
-            var response = await model.CompleteAsync(new LlmRequest([.. messages]) { JsonSchema = schema }, cancellationToken);
-            var result = Write(draft, step, response.Content, rules, library, StepAuthor.Model) with { Attempts = attempt };
+            var response = await model.CompleteAsync(new LlmRequest(messages) { JsonSchema = schema }, cancellationToken);
+            // Cut short, there is nothing to correct in it: sending it back would leave even less room.
+            if (response.FinishReason == "length")
+            {
+                if (attempt > maxCorrections)
+                    return new(draft, ["The answer was cut short: the model has no room left for it (its context, or the length of its answers)."], attempt);
+                messages = [LlmMessage.User(prompt + "\n" + CutShort(draft.Written, errors))];
+                kept = null;
+                continue;
+            }
+            var answer = kept is null ? response.Content : Merged(kept, response.Content);
+            var result = Write(draft, step, answer, rules, library, StepAuthor.Model) with { Attempts = attempt };
             if (result.Accepted || attempt > maxCorrections)
                 return result;
             // The last answer only: with the world and the campaign, a local model's context holds no more.
-            messages.RemoveRange(1, messages.Count - 1);
-            messages.Add(LlmMessage.Assistant(response.Content));
-            messages.Add(LlmMessage.User(ContentAuthoring.Correction(draft.Written, result.Errors)));
+            errors = result.Errors;
+            // Eight quests take Qwen4 five minutes, and one slip in them had it write all eight again (2026-12-31): once, only what changes.
+            kept = attempt == 1 && step >= CampaignStep.Events && Parsed(answer) is not null ? answer : null;
+            messages = [LlmMessage.User(prompt), LlmMessage.Assistant(answer),
+                LlmMessage.User(kept is null ? ContentAuthoring.Correction(draft.Written, errors) : PartialCorrection(draft.Written, errors))];
         }
     }
+
+    private static string PartialCorrection(Language l, IReadOnlyList<string> errors) => l.Pick(
+        "Le moteur du jeu garde ce fichier, sauf ces erreurs :\n- ", "The game engine keeps this file, except for these errors:\n- ") + string.Join("\n- ", errors) + l.Pick(
+        "\n\nN'écris pas le fichier une seconde fois : renvoie un petit objet JSON avec les mêmes listes, où ne figurent que le ou les éléments à changer (un seul suffit souvent), chacun complet et sous le même id. Ce qui n'y est pas reste tel quel ; une liste où rien ne change est vide : []. Un seul bloc ```json.",
+        "\n\nDo not write the file a second time: send back a small JSON object with the same lists, holding only the one or few elements to change (a single one is often enough), each one complete and under the same id. What is not in it stays as it is; a list where nothing changes is empty: []. A single ```json block.");
+
+    private static JsonObject? Parsed(string answer)
+    {
+        try
+        {
+            return ContentAuthoring.ExtractJson(answer) is { } json
+                ? JsonNode.Parse(json, documentOptions: new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) as JsonObject : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The answer <paramref name="kept"/> with what <paramref name="changes"/> writes again, by id, or adds. Changes that cannot be read stand alone, for their error to be told.</summary>
+    private static string Merged(string kept, string changes)
+    {
+        if (Parsed(kept) is not { } whole || Parsed(changes) is not { } changed)
+            return changes;
+        foreach (var (name, value) in changed.ToList())
+        {
+            if (whole[name] is not JsonArray list || value is not JsonArray items)
+            {
+                if (value is not null)
+                    whole[name] = value.DeepClone();
+                continue;
+            }
+            foreach (var item in items.OfType<JsonNode>())
+            {
+                int at = Key(item) is { } key ? list.ToList().FindIndex(other => Key(other) == key) : -1;
+                if (at >= 0)
+                    list[at] = item.DeepClone();
+                else
+                    list.Add(item.DeepClone());
+            }
+        }
+        return whole.ToJsonString(ContentAuthoring.Compact);
+
+        static string? Key(JsonNode? item) => item is JsonObject obj && (obj["id"] ?? (obj["brief"] as JsonObject)?["id"] ?? obj["quest"] ?? obj["frame"]) is JsonValue id
+            ? TextKeys.Normalize(id.ToString()) : null;
+    }
+
+    private static string CutShort(Language l, IReadOnlyList<string> errors) =>
+        l.Pick("Ta réponse précédente a été coupée, faute de place : écris moins d'éléments, et des textes plus courts.", "Your last answer was cut short for lack of room: write fewer elements, and shorter texts.")
+        + (errors.Count == 0 ? "" : l.Pick(" Erreurs à ne pas refaire :\n- ", " Errors not to make again:\n- ") + string.Join("\n- ", errors));
 
     /// <summary>A few ideas for a step. An answer that cannot be read gives none.</summary>
     public static async Task<IReadOnlyList<StepIdea>> IdeasAsync(ILlmProvider model, CampaignDraft draft, CampaignStep step, string? wish, IGameRules rules, SettingLibrary library,
@@ -187,7 +274,7 @@ public static class CampaignAssistant
         {
             sb.AppendLine().AppendLine(l.Pick("## La campagne jusqu'ici (décidée : appuie-toi dessus, par ses ids, sans la réécrire)", "## The campaign so far (settled: build on it, by its ids, without writing it again)"));
             foreach (var written in before.Steps)
-                sb.AppendLine($"### {CampaignSteps.Name(written.Step)[l]}").AppendLine(written.Json);
+                sb.AppendLine($"### {CampaignSteps.Name(written.Step)[l]}").AppendLine(Settled(written, step).ToJsonString(ContentAuthoring.Compact));
         }
         if (step == CampaignStep.Concept)
         {
@@ -202,9 +289,58 @@ public static class CampaignAssistant
         if (step >= CampaignStep.Events && rules.Quests is { } quests)
             sb.AppendLine().AppendLine(l.Pick("## Quêtes génériques (\"frame\")", "## Generic quests (\"frame\")")).AppendLine(string.Join(", ", quests.Frames.Select(f => f.Id)));
         sb.AppendLine().AppendLine($"## {l.Pick("L'étape", "The step")}: {CampaignSteps.Name(step)[l]}").AppendLine(Instructions(step, l));
+        // Known before the quests are written: said at once rather than after a refusal.
+        if (step == CampaignStep.Quests && CampaignSteps.Assemble(before, rules, library) is { } soFar && CampaignCoherence.Problems(soFar) is { Count: > 0 } open)
+            sb.AppendLine(l.Pick("Ce qui manque encore à la campagne, et que ces quêtes doivent apporter :", "What the campaign still lacks, and these quests must bring:")).AppendLine("- " + string.Join("\n- ", open));
         sb.AppendLine().AppendLine(l.Pick("## Ce que veut le joueur", "## What the player wants"))
             .AppendLine(string.IsNullOrWhiteSpace(wish) ? l.Pick("Libre : surprends-le, dans l'esprit de ce qui précède.", "Free: surprise them, in the spirit of what comes before.") : wish.Trim());
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// A step already written, as the prompt of <paramref name="next"/> shows it: without what is left at its default, and, for the quests, the events
+    /// without what only the engine reads. Qwen4's eight events took 40,000 characters, and its quests had no room left (2026-12-31).
+    /// </summary>
+    private static JsonNode Settled(DraftStep written, CampaignStep next)
+    {
+        var node = JsonNode.Parse(written.Json)!;
+        Trim(node);
+        if (next != CampaignStep.Quests || node["events"] is not JsonArray events)
+            return node;
+        var steps = events.OfType<JsonObject>().Select(e => e["steps"] as JsonArray ?? []).ToList();
+        foreach (var entry in events.OfType<JsonObject>())
+            foreach (var unused in new[] { "maxLevel", "repeatDays" })
+                entry.Remove(unused);
+        foreach (var step in steps.SelectMany(s => s).OfType<JsonObject>())
+        {
+            step.Remove("moments");
+            step.Remove("adventures");
+            foreach (var outcome in (step["outcomes"] as JsonArray ?? []).OfType<JsonObject>())
+                outcome.Remove("input");
+        }
+        if (events.ToJsonString(ContentAuthoring.Compact).Length > EventsBudget)
+            foreach (var later in steps.SelectMany(s => s.Skip(1)).OfType<JsonObject>())
+                later.Remove("text");
+        return node;
+
+        static void Trim(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject obj:
+                    foreach (var (key, value) in obj.ToList())
+                    {
+                        Trim(value);
+                        if (value is null or JsonArray { Count: 0 } || value is JsonValue && (key, value.ToJsonString()) is ("done", "true") or ("failed" or "due" or "hidden" or "final" or "atOnce", "false") or ("weight" or "minLevel", "1"))
+                            obj.Remove(key);
+                    }
+                    break;
+                case JsonArray array:
+                    foreach (var item in array)
+                        Trim(item);
+                    break;
+            }
+        }
     }
 
     private static string Instructions(CampaignStep step, Language l) => step switch
